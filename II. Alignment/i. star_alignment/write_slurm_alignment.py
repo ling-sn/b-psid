@@ -91,13 +91,14 @@ def main(
                   f'"python3 -u run_align.py --input {input_folder} --output {output_folder} '
                   f'--aligner {aligner_type} --index {genome_idx} '
                   f'-C 8 -L {library} -S {sample_name}'
+                  f'--emit_dedup_slurm {emit_dedup} --slurm_email {email}'
                )
                
                if (filter_idx):
                   task += f' --filter_index {filter_idx}'
 
                if (two_pass):
-                  task += f' -T --emit_dedup_slurm {emit_dedup}'
+                  task += f' --star_twopass'
                
                task += '"'
 
