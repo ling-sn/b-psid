@@ -273,7 +273,10 @@ class FilterTSV:
          key_name = (f"{treatment}_{count_type}_cols").lower()
          selected_cols = [
             col for col in 
-            re.search(rf"^{sample_type}_Rep(\d+)_{count_type}_{treatment}$")
+            re.search(
+               rf"^{sample_type}_Rep(\d+)_{count_type}_{treatment}$",
+               df.columns
+            )
          ] 
          all_cols[key_name] = selected_cols
       
