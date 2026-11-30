@@ -68,6 +68,7 @@ python3 -u run_align.py --input trimmed_reads --output star_aligned --aligner st
 * **-T:** Enable two-pass STAR alignment, which is recommended for transcript discovery (see [manual](https://physiology.med.cornell.edu/faculty/skrabanek/lab/angsd/lecture_notes/STARmanual.pdf)).
 * **--emit_dedup_slurm:** Name of output SBATCH file for deduplication. Use a custom name or simply just `SBATCHSubArr-DEDUP.sbatch`.
 * **--slurm_email:** Email to be included in DEDUP SBATCH file.
+* **--slurm_account:** GLC account to be included in DEDUP SBATCH file.
 
 ### Contaminant removal
 * `contaminants.fa` contains human rRNA, tRNA, snoRNA, and snRNA sequences sourced from anRNAlab and various online sources. You can view the individual FASTA files used in `fasta.zip`.
