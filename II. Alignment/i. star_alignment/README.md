@@ -34,7 +34,7 @@
 
    See example:
    ```
-   python3 write_slurm_alignment.py --input_folder trimmed_reads --output_folder star_aligned --aligner_type star --genome_idx ~/umms-RNAlabDATA/Software/genome_indices/star_index_hg38 --filter_idx ~/umms-RNAlabDATA/Software/genome_indices/contaminants/bowtie2_contam_index/SL_contaminants/contaminants_index --library RF --two_pass --emit_dedup SBATCHSubArr-DEDUP.sbatch --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 1:00:00 --mem 80000
+   python3 write_slurm_alignment.py --input_folder trimmed_reads --output_folder star_aligned --aligner_type star --genome_idx ~/umms-RNAlabDATA/Software/genome_indices/star_index_hg38 --filter_idx ~/umms-RNAlabDATA/Software/genome_indices/contaminants/bowtie2_contam_index/SL_contaminants/contaminants_index --library RF --two_pass --emit_dedup SBATCHSubArr-DEDUP.sbatch --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 5:00:00 --mem 80000
    ```
    **Output:** 📄 `SBATCHSubArr-Align-STAR.sbatch`
    * 🟡 **NOTE:** If the total number of tasks in the array exceed _N_ = 8 within `#SBATCH --array=0-N`, the script limits the array to have 8 concurrently running tasks via `#SBATCH --array=0-N%8`.
@@ -55,7 +55,7 @@
 
 ### Understanding the SBATCH
 ```
-python3 -u run_align.py --input trimmed_reads --output star_aligned --aligner star --index ~/umms-RNAlabDATA/Software/genome_indices/star_index_hg38 -C 2 -L RF -S KEH-Rep1-7LKO-HEK293T-Cyto-NBS --filter_index ~/umms-RNAlabDATA/Software/genome_indices/contaminants/bowtie2_contam_index/SL_contaminants/contaminants_index -T --emit_dedup_slurm SBATCHSubArr-DEDUP.sbatch
+python3 -u run_align.py --input trimmed_reads --output star_aligned --aligner star --index ~/umms-RNAlabDATA/Software/genome_indices/star_index_hg38 -C 2 -L RF -S KEH-Rep1-7LKO-HEK293T-Cyto-NBS --filter_index ~/umms-RNAlabDATA/Software/genome_indices/contaminants/bowtie2_contam_index/SL_contaminants/contaminants_index -T --emit_dedup_slurm SBATCHSubArr-DEDUP.sbatch --slurm_email uniqname@umich.edu
 ```
 * **--input:** Name of folder containing trimmed reads.
 * **--output:** Name of folder for STAR aligned outputs.
@@ -67,6 +67,7 @@ python3 -u run_align.py --input trimmed_reads --output star_aligned --aligner st
 * **--filter_index:** If set, align reads to given bowtie2 index and retain unaligned reads for downstream processing.
 * **-T:** Enable two-pass STAR alignment, which is recommended for transcript discovery (see [manual](https://physiology.med.cornell.edu/faculty/skrabanek/lab/angsd/lecture_notes/STARmanual.pdf)).
 * **--emit_dedup_slurm:** Name of output SBATCH file for deduplication. Use a custom name or simply just `SBATCHSubArr-DEDUP.sbatch`.
+* **--slurm_email:** Email to be included in DEDUP SBATCH file.
 
 ### Contaminant removal
 * `contaminants.fa` contains human rRNA, tRNA, snoRNA, and snRNA sequences sourced from anRNAlab and various online sources. You can view the individual FASTA files used in `fasta.zip`.
