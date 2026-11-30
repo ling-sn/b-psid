@@ -239,14 +239,20 @@ def write_dedup_slurm(out_file, bam_files, threads, email, account):
 
       # Case 1: file does NOT exist → create fresh
       if not out_file.exists():
-         n = len(new_tasks)
+         n = len(new_tasks) - 1
+         
+         # If total jobs in array exceed 8, then limit 
+         # number of concurrently running tasks to 8.
+         if n > 7:
+            n = str(n) + "%8"
+         
          with open(out_file, "w") as fh:
             fh.write(f"""#!/usr/bin/env bash
 #SBATCH --job-name=DEDUP
 #SBATCH --mail-user={email}
 #SBATCH --mail-type=BEGIN,END,FAIL
 #SBATCH --output=DEDUP_%u_%A_%a.out
-#SBATCH --array=0-{n-1}
+#SBATCH --array=0-{n}
 #SBATCH --account={account}
 #SBATCH --time=1:30:00
 #SBATCH --mem={mem}m
