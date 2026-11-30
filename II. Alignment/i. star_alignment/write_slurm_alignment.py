@@ -90,7 +90,7 @@ def main(
                   f'"python3 -u run_align.py --input {input_folder} --output {output_folder} '
                   f'--aligner {aligner_type} --index {genome_idx} '
                   f'-C 8 -L {library} -S {sample_name} '
-                  f'--emit_dedup_slurm {emit_dedup} --slurm_email {email}'
+                  f'--emit_dedup_slurm {emit_dedup} --slurm_email {email} --slurm_account {slurm_acct}'
                )
                
                if (filter_idx):
