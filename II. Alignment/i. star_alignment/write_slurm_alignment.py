@@ -61,8 +61,7 @@ def main(
             #
             # Recommend 1.5 hours per 30M read sample, 2.5 for 2-pass STAR.
             #
-            # This requires a conda environment for genome alignment, edit to your named
-            # version in the activate command.
+            # This requires the B-PSID conda environment for genome alignment.
             # 
             # To call this script:
             # sbatch SBATCHSubArr-Align-STAR.sbatch
