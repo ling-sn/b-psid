@@ -35,9 +35,11 @@ def main(
    """
    1. Count all subfolders in start_dir
    2. Subtract 1 so count is 0-based
+   3. If total jobs in array exceed 8, then limit 
+      number of concurrently running tasks to 8.
    """
    num_jobs = len(next(os.walk(start_dir))[1]) - 1
-   if num_jobs > 8:
+   if num_jobs > 7:
       num_jobs = str(num_jobs) + "%8"
    
    ## Create SBATCH file if it doesn't exist
