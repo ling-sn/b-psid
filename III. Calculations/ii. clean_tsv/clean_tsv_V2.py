@@ -396,7 +396,7 @@ if __name__ == "__main__":
    )
    parser.add_argument(
       "--email", 
-      default = "YOUR_UNIQNAME@umich.edu"
+      default = "uniqname@umich.edu"
    )
    args = parser.parse_args()
    
