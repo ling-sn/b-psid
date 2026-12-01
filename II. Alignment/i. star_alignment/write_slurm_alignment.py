@@ -79,39 +79,39 @@ def main(
 
          f.write(template_start)
 
-   try:
-      for index, subfolder in enumerate(start_dir.iterdir()):
-         if subfolder.is_dir():
-            ## Append new tasks to SBATCH
-            sample_name = str(subfolder.stem)
-            with open(output, "a") as f:
-               if index != 0:
-                  f.write("\n")
-               
-               task = (
-                  f'"python3 -u run_align.py --input {input_folder} --output {output_folder} '
-                  f'--aligner {aligner_type} --index {genome_idx} '
-                  f'-C 8 -L {library} -S {sample_name} '
-                  f'--emit_dedup_slurm {emit_dedup} --slurm_email {email} --slurm_account {slurm_acct}'
-               )
-               
-               if (filter_idx):
-                  task += f' --filter_index {filter_idx}'
+      try:
+         for index, subfolder in enumerate(start_dir.iterdir()):
+            if subfolder.is_dir():
+               ## Append new tasks to SBATCH
+               sample_name = str(subfolder.stem)
+               with open(output, "a") as f:
+                  if index != 0:
+                     f.write("\n")
+                  
+                  task = (
+                     f'"python3 -u run_align.py --input {input_folder} --output {output_folder} '
+                     f'--aligner {aligner_type} --index {genome_idx} '
+                     f'-C 8 -L {library} -S {sample_name} '
+                     f'--emit_dedup_slurm {emit_dedup} --slurm_email {email} --slurm_account {slurm_acct}'
+                  )
+                  
+                  if (filter_idx):
+                     task += f' --filter_index {filter_idx}'
 
-               if (two_pass):
-                  task += f' --star_twopass'
-               
-               task += '"'
+                  if (two_pass):
+                     task += f' --star_twopass'
+                  
+                  task += '"'
 
-               f.write(task)
+                  f.write(task)
 
-      ## Once all tasks have been added, finish up SBATCH template
-      with open(output, "a") as f:
-         f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
-   except Exception as e:
-      print("Failed to create SBATCH file: {e}")
-      traceback.print_exc()
-      raise
+         ## Once all tasks have been added, finish up SBATCH template
+         with open(output, "a") as f:
+            f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
+      except Exception as e:
+         print("Failed to create SBATCH file: {e}")
+         traceback.print_exc()
+         raise
 
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
