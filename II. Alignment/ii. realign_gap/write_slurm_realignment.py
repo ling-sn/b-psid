@@ -72,33 +72,33 @@ def main(
 
          f.write(template_start)
 
-   try:
-      for index, subfolder in enumerate(start_dir.iterdir()):
-         if subfolder.is_dir():
-            ## Append new tasks to SBATCH
-            folder = str(subfolder.stem)
-            with open(output, "a") as f:
-               if index != 0:
-                  f.write("\n")
-               
-               task = (
-                  f'"python3 realignGap.py --star_folder {star_folder} --subf {folder} --fasta_dir {fasta}'
-               )
+      try:
+         for index, subfolder in enumerate(start_dir.iterdir()):
+            if subfolder.is_dir():
+               ## Append new tasks to SBATCH
+               folder = str(subfolder.stem)
+               with open(output, "a") as f:
+                  if index != 0:
+                     f.write("\n")
+                  
+                  task = (
+                     f'"python3 realignGap.py --star_folder {star_folder} --subf {folder} --fasta_dir {fasta}'
+                  )
 
-               if (discard):
-                  task += f' --discard'
-               
-               task += '"'
+                  if (discard):
+                     task += f' --discard'
+                  
+                  task += '"'
 
-               f.write(task)
+                  f.write(task)
 
-      ## Once all tasks have been added, finish up SBATCH template
-      with open(output, "a") as f:
-         f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
-   except Exception as e:
-      print("Failed to create SBATCH file: {e}")
-      traceback.print_exc()
-      raise
+         ## Once all tasks have been added, finish up SBATCH template
+         with open(output, "a") as f:
+            f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
+      except Exception as e:
+         print("Failed to create SBATCH file: {e}")
+         traceback.print_exc()
+         raise
 
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
