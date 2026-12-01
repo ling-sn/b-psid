@@ -130,6 +130,138 @@ def emit_fastqs(sample, source_r1, source_r2, output_dir, prefix):
 def emit_json(src, dst):
    os.makedirs(os.path.dirname(dst), exist_ok = True)
    shutil.copy2(src, dst)
+   
+def main(args):
+   mode = args.cutadapt_mode or 0
+   umi_enabled = args.umi_len is not None
+   pairs = collect_sample_pairs(args.input)
+
+   if args.sample:
+      if args.sample not in pairs:
+         sys.exit(
+            f">>> Requested sample '{args.sample}' not found in {args.input}"
+         )
+      pairs = {args.sample: pairs[args.sample]}
+
+   for sample, reads in pairs.items():
+      if 1 not in reads or 2 not in reads:
+         print(f">>> Skipping {sample}: missing R1 or R2")
+         continue
+
+      print(f">>> Processing sample {sample}")
+
+      with tempfile.TemporaryDirectory(prefix = f"cutadapt_{sample}_") as tmp:
+         pass1_dir = os.path.join(tmp, "pass1")
+         pass2_dir = os.path.join(tmp, "pass2")
+
+			# -------------------------
+			# MODE 0 or 1: run cutadapt
+			# -------------------------
+
+         if mode in (0, 1):
+				# --- Cutadapt pass 1 ---
+            run_cutadapt_single_sample(
+               sample,
+               reads[1],
+               reads[2],
+               pass1_dir,
+               args.barcode_fasta,
+               threads = args.threads,
+               error_rate = args.cut_error,
+               minimum_length = args.min_cutadapt_read,
+               overlap = args.overlap,
+               extra_args = args.cutadapt_extra
+            )
+
+            # --- Cutadapt pass 2 ---
+            r1_p1 = os.path.join(pass1_dir, f"{sample}_cutadapt_R1.fastq.gz")
+            r2_p1 = os.path.join(pass1_dir, f"{sample}_cutadapt_R2.fastq.gz")
+
+            run_cutadapt_single_sample(
+               sample,
+               r1_p1,
+               r2_p1,
+               pass2_dir,
+               args.Tn_fasta,
+               threads = args.threads,
+               error_rate = args.cut_error,
+               minimum_length = args.min_cutadapt_read,
+               overlap = args.overlap,
+               extra_args = args.cutadapt_extra
+				)
+				
+            r1_p2 = os.path.join(pass2_dir, f"{sample}_cutadapt_R1.fastq.gz")
+            r2_p2 = os.path.join(pass2_dir, f"{sample}_cutadapt_R2.fastq.gz")
+
+            sample_dir = os.path.join(args.output, sample)
+            emit_fastqs(
+               sample, 
+               r1_p2, r2_p2, 
+               sample_dir, 
+               prefix = "cutadapt"
+            )
+            emit_json(
+               os.path.join(pass1_dir, f"{sample}_cutadapt.json"), 
+               os.path.join(sample_dir, f"{sample}_cutadapt_pass1.json")
+            )
+            emit_json(
+               os.path.join(pass2_dir, f"{sample}_cutadapt.json"), 
+               os.path.join(sample_dir, f"{sample}_cutadapt_pass2.json")
+            )
+
+         # -------------------------
+         # MODE 1: cutadapt only
+         # -------------------------
+         if mode == 1:
+            print(f">>> Cutadapt-only mode for {sample}, skipping fastp")
+            continue
+
+         # -------------------
+         # MODE 2: fastp only
+         # -------------------
+         if mode == 2:
+            r1_in = reads[1]
+            r2_in = reads[2]
+            adapters_trimmed = False
+
+         else:
+            r1_in = os.path.join(pass2_dir, f"{sample}_cutadapt_R1.fastq.gz")
+            r2_in = os.path.join(pass2_dir, f"{sample}_cutadapt_R2.fastq.gz")
+            adapters_trimmed = True
+
+         # --------------------
+         # Fastp (mode 0 or 2)
+         # --------------------
+         run_fastp_single_sample(
+            sample,
+            r1_in,
+            r2_in,
+            args.output,
+            umi = umi_enabled,
+            umi_loc = "per_read",
+            umi_len = args.umi_len,
+            threads = args.threads,
+            window_trim = args.window_trim,
+            meanQ_trim = args.meanQ_trim,
+            min_read_length = args.min_length,
+            meanQ_total = args.meanQ_total,
+            pcent_passQ = args.pcent_passQ,
+            adapters_already_trimmed = adapters_trimmed
+         )
+
+      # Rename fastp outputs in default mode to reflect full history
+      if mode == 0:
+         sample_dir = os.path.join(args.output, sample)
+
+         os.rename(
+            os.path.join(sample_dir, f"{sample}_fastp_R1.fastq.gz"),
+            os.path.join(sample_dir, f"{sample}_cutadapt_fastp_R1.fastq.gz")
+         )
+         
+         os.rename(
+            os.path.join(sample_dir, f"{sample}_fastp_R2.fastq.gz"),
+            os.path.join(sample_dir, f"{sample}_cutadapt_fastp_R2.fastq.gz")
+         )
 
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
@@ -286,133 +418,6 @@ if __name__ == "__main__":
    )
 
    args = parser.parse_args()
-   mode = args.cutadapt_mode or 0
-   umi_enabled = args.umi_len is not None
-   pairs = collect_sample_pairs(args.input)
-
-   if args.sample:
-      if args.sample not in pairs:
-         sys.exit(
-            f">>> Requested sample '{args.sample}' not found in {args.input}"
-         )
-      pairs = {args.sample: pairs[args.sample]}
-
-   for sample, reads in pairs.items():
-      if 1 not in reads or 2 not in reads:
-         print(f">>> Skipping {sample}: missing R1 or R2")
-         continue
-
-      print(f">>> Processing sample {sample}")
-
-      with tempfile.TemporaryDirectory(prefix = f"cutadapt_{sample}_") as tmp:
-         pass1_dir = os.path.join(tmp, "pass1")
-         pass2_dir = os.path.join(tmp, "pass2")
-
-			# -------------------------
-			# MODE 0 or 1: run cutadapt
-			# -------------------------
-
-         if mode in (0, 1):
-				# --- Cutadapt pass 1 ---
-            run_cutadapt_single_sample(
-               sample,
-               reads[1],
-               reads[2],
-               pass1_dir,
-               args.barcode_fasta,
-               threads = args.threads,
-               error_rate = args.cut_error,
-               minimum_length = args.min_cutadapt_read,
-               overlap = args.overlap,
-               extra_args = args.cutadapt_extra
-            )
-
-            # --- Cutadapt pass 2 ---
-            r1_p1 = os.path.join(pass1_dir, f"{sample}_cutadapt_R1.fastq.gz")
-            r2_p1 = os.path.join(pass1_dir, f"{sample}_cutadapt_R2.fastq.gz")
-
-            run_cutadapt_single_sample(
-               sample,
-               r1_p1,
-               r2_p1,
-               pass2_dir,
-               args.Tn_fasta,
-               threads = args.threads,
-               error_rate = args.cut_error,
-               minimum_length = args.min_cutadapt_read,
-               overlap = args.overlap,
-               extra_args = args.cutadapt_extra
-				)
-				
-            r1_p2 = os.path.join(pass2_dir, f"{sample}_cutadapt_R1.fastq.gz")
-            r2_p2 = os.path.join(pass2_dir, f"{sample}_cutadapt_R2.fastq.gz")
-
-            sample_dir = os.path.join(args.output, sample)
-            emit_fastqs(
-               sample, 
-               r1_p2, r2_p2, 
-               sample_dir, 
-               prefix = "cutadapt"
-            )
-            emit_json(
-               os.path.join(pass1_dir, f"{sample}_cutadapt.json"), 
-               os.path.join(sample_dir, f"{sample}_cutadapt_pass1.json")
-            )
-            emit_json(
-               os.path.join(pass2_dir, f"{sample}_cutadapt.json"), 
-               os.path.join(sample_dir, f"{sample}_cutadapt_pass2.json")
-            )
-
-         # -------------------------
-         # MODE 1: cutadapt only
-         # -------------------------
-         if mode == 1:
-            print(f">>> Cutadapt-only mode for {sample}, skipping fastp")
-            continue
-
-         # -------------------
-         # MODE 2: fastp only
-         # -------------------
-         if mode == 2:
-            r1_in = reads[1]
-            r2_in = reads[2]
-            adapters_trimmed = False
-
-         else:
-            r1_in = os.path.join(pass2_dir, f"{sample}_cutadapt_R1.fastq.gz")
-            r2_in = os.path.join(pass2_dir, f"{sample}_cutadapt_R2.fastq.gz")
-            adapters_trimmed = True
-
-         # --------------------
-         # Fastp (mode 0 or 2)
-         # --------------------
-         run_fastp_single_sample(
-            sample,
-            r1_in,
-            r2_in,
-            args.output,
-            umi = umi_enabled,
-            umi_loc = "per_read",
-            umi_len = args.umi_len,
-            threads = args.threads,
-            window_trim = args.window_trim,
-            meanQ_trim = args.meanQ_trim,
-            min_read_length = args.min_length,
-            meanQ_total = args.meanQ_total,
-            pcent_passQ = args.pcent_passQ,
-            adapters_already_trimmed = adapters_trimmed
-         )
-
-      # Rename fastp outputs in default mode to reflect full history
-      if mode == 0:
-         sample_dir = os.path.join(args.output, sample)
-
-         os.rename(
-            os.path.join(sample_dir, f"{sample}_fastp_R1.fastq.gz"),
-            os.path.join(sample_dir, f"{sample}_cutadapt_fastp_R1.fastq.gz")
-         )
-         
-         os.rename(
-            os.path.join(sample_dir, f"{sample}_fastp_R2.fastq.gz"),
-            os.path.join(sample_dir, f"{sample}_cutadapt_fastp_R2.fastq.gz")
-         )
+   print("Starting adapter trimming...")
+   main(args)
+   print("Process finished.")
