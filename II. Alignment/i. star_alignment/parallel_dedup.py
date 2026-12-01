@@ -201,6 +201,23 @@ def umi_dedup_parallel(in_bam, out_bam, threads = 4, tmpdir = None):
    summarize_umi_stats(stats_dir, out_bam.with_suffix(".umi_stats.tsv"))
 
    shutil.rmtree(tmpdir)
+   
+def main(bam):
+   ## Define output file name
+   dedup_bam = bam.with_name(bam.stem + "_dedup.bam")
+
+   ## Run deduplication
+   umi_dedup_parallel(
+      in_bam = bam, 
+      out_bam = dedup_bam, 
+      threads = args.threads
+   )
+
+   ## Sort output BAM
+   tmp_sorted = dedup_bam.with_suffix(".sorted.bam")
+   run_cmd(["samtools", "sort", "-o", str(tmp_sorted), str(dedup_bam)])
+   tmp_sorted.replace(dedup_bam)
+   run_cmd(["samtools", "index", str(dedup_bam)])   
 
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
@@ -230,21 +247,12 @@ if __name__ == "__main__":
       default = 4, 
       help = "Specify the number of cpus. Default is 4"
    )
-
    args = parser.parse_args()
+   
+   ## Load in BAM and run main()
    bam = Path(args.bam).resolve()
    if not bam.exists():
       sys.exit(f"ERROR: BAM file not found: {bam}")
-   dedup_bam = bam.with_name(bam.stem + "_dedup.bam")
-
    print(f">>> Deduplicating {bam.name}")
-   umi_dedup_parallel(
-      in_bam = bam, 
-      out_bam = dedup_bam, 
-      threads = args.threads
-   )
-
-   tmp_sorted = dedup_bam.with_suffix(".sorted.bam")
-   run_cmd(["samtools", "sort", "-o", str(tmp_sorted), str(dedup_bam)])
-   tmp_sorted.replace(dedup_bam)
-   run_cmd(["samtools", "index", str(dedup_bam)])
+   main(args.bam)
+   print("Process finished.")
