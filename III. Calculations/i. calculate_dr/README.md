@@ -17,7 +17,7 @@
    * **--email:** Email that will be notified when SLURM task begins/ends.
    * **--slurm_acct:** SLURM account.
    * **--walltime:** Amount of time allocated for job.
-   * **--mem:** Amount of memory allocated for job.
+   * **--mem:** Amount of memory (in MB) allocated for job.
    * **--fa:** Path to reference FASTA.
    * **--rep:** Index number of replicate in file naming structure. This is 0-based, meaning that the first index is 0, the second index is 1, etc.
   
