@@ -30,7 +30,7 @@
    * **--email:** Email that will be notified when SLURM task begins/ends.
    * **--slurm_acct:** SLURM account.
    * **--walltime:** Amount of time allocated for job.
-   * **--mem:** Amount of memory allocated for job.
+   * **--mem:** Amount of memory allocated for job (in MB). 
 
    See example:
    ```
@@ -44,7 +44,20 @@
    sbatch SBATCHSubArr-Align-STAR.sbatch
    ```
    **Output:** 📁 `star_aligned`
-5. After alignment concludes, deduplicate reads with the SBATCH that was automatically generated in the same directory:
+5. Create an SBATCH by running `write_slurm_dedup.py` in Bash with the following input commands:
+   * **--input_folder:** Name of folder containing trimmed reads.
+   * **--threads:** Number of CPU cores.
+   * **--email:** Email that will be notified when SLURM task begins/ends.
+   * **--slurm_acct:** SLURM account.
+   * **--walltime:** Amount of time allocated for job.
+   * **--mem:** Amount of memory allocated for job (in MB).
+
+   See example:
+   ```
+   python3 write_slurm_dedup.py --input_folder star_aligned --threads 8 --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 1:30:00 --mem 24000
+   ```
+   **Output:** 📄 `SBATCHSubArr-DEDUP.sbatch`
+6. In Bash, run the following commands to obtain the deduplicated files:
    ```
    sbatch SBATCHSubArr-DEDUP.sbatch
    ```
