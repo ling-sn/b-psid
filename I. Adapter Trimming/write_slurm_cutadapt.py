@@ -91,22 +91,22 @@ def main(
 
          f.write(template_start)
 
-   try:
-      for index, name in enumerate(sample_names):
-         ## Append new tasks to SBATCH
-         with open(output, "a") as f:
-            if index != 0:
-               f.write("\n")
-            task = f'"python3 run_cutadapt_fastp.py --input {input_folder} --output {output_folder} -C 2 -U 12 -S {name}"'
-            f.write(task)
+      try:
+         for index, name in enumerate(sample_names):
+            ## Append new tasks to SBATCH
+            with open(output, "a") as f:
+               if index != 0:
+                  f.write("\n")
+               task = f'"python3 run_cutadapt_fastp.py --input {input_folder} --output {output_folder} -C 2 -U 12 -S {name}"'
+               f.write(task)
 
-      ## Once all tasks have been added, finish up SBATCH template
-      with open(output, "a") as f:
-         f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
-   except Exception as e:
-      print("Failed to create SBATCH file: {e}")
-      traceback.print_exc()
-      raise
+         ## Once all tasks have been added, finish up SBATCH template
+         with open(output, "a") as f:
+            f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
+      except Exception as e:
+         print("Failed to create SBATCH file: {e}")
+         traceback.print_exc()
+         raise
 
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
