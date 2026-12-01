@@ -62,7 +62,7 @@ def main(
             # This requires the B-PSID conda environment.
             # 
             # To call this script:
-            # sbatch SBATCHSubArr-Align-STAR.sbatch
+            # sbatch SBATCHSubArr-DEDUP.sbatch
             ################################################################################
 
             module purge
