@@ -204,6 +204,9 @@ def umi_dedup_parallel(in_bam, out_bam, threads = 4, tmpdir = None):
    
 def main(bam):
    ## Define output file name
+   bam = Path(args.bam).resolve()
+   if not bam.exists():
+      sys.exit(f"ERROR: BAM file not found: {bam}")
    dedup_bam = bam.with_name(bam.stem + "_dedup.bam")
 
    ## Run deduplication
@@ -250,9 +253,6 @@ if __name__ == "__main__":
    args = parser.parse_args()
    
    ## Load in BAM and run main()
-   bam = Path(args.bam).resolve()
-   if not bam.exists():
-      sys.exit(f"ERROR: BAM file not found: {bam}")
-   print(f"Deduplicating {bam.name}...")
+   print(f"Starting deduplication...")
    main(args.bam)
    print("Process finished.")
