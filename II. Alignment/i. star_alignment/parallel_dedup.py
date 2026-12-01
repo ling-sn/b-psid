@@ -253,6 +253,6 @@ if __name__ == "__main__":
    bam = Path(args.bam).resolve()
    if not bam.exists():
       sys.exit(f"ERROR: BAM file not found: {bam}")
-   print(f">>> Deduplicating {bam.name}")
+   print(f"Deduplicating {bam.name}...")
    main(args.bam)
    print("Process finished.")
