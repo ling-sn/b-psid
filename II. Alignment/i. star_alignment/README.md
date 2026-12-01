@@ -5,7 +5,7 @@
 > 3. [BAM splitting](https://github.com/ling-sn/b-psid/tree/main/II.%20Alignment/iii.%20bam_splitting#table-of-contents)
 ## STAR alignment
 ### Starter files
-<img src="https://github.com/user-attachments/assets/a952f05f-8174-4efc-bf71-19d750776d53" width="400"/>
+<img src="https://github.com/user-attachments/assets/a31c7e6f-346f-421e-9ec5-d7a06d885252" width="400"/>
 
 ### Overview
 * Before alignment, mapped contaminant RNAs are obtained with a FASTA and only the unmapped reads (mRNA, lncRNA) are used for downstream analysis.
