@@ -64,23 +64,23 @@ def main(email: str, slurm_acct: str, walltime: str, mem: int, library: str):
 
          f.write(template_start)
 
-   try:
-      for index, subfolder in enumerate(start_dir.iterdir()):
-         if subfolder.is_dir():
-            ## Append new tasks to SBATCH
-            with open(output, "a") as f:
-               if index != 0:
-                  f.write("\n")
-               task = (f'\n"python3 split.py --bam_folder {subfolder.stem} --library_type {library}"')
-               f.write(task)
+      try:
+         for index, subfolder in enumerate(start_dir.iterdir()):
+            if subfolder.is_dir():
+               ## Append new tasks to SBATCH
+               with open(output, "a") as f:
+                  if index != 0:
+                     f.write("\n")
+                  task = (f'\n"python3 split.py --bam_folder {subfolder.stem} --library_type {library}"')
+                  f.write(task)
 
-      ## Once all tasks have been added, finish up SBATCH template
-      with open(output, "a") as f:
-         f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
-   except Exception as e:
-      print("Failed to create SBATCH file: {e}")
-      traceback.print_exc()
-      raise
+         ## Once all tasks have been added, finish up SBATCH template
+         with open(output, "a") as f:
+            f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
+      except Exception as e:
+         print("Failed to create SBATCH file: {e}")
+         traceback.print_exc()
+         raise
 
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
