@@ -54,7 +54,7 @@
 
    See example:
    ```
-   python3 write_slurm_dedup.py --input_folder star_aligned --threads 8 --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 1:30:00 --mem 24000
+   python3 write_slurm_dedup.py --input_folder star_aligned --threads 4 --email lingsn@umich.edu --slurm_acct cweidman99 --walltime 30:00 --mem 10000
    ```
    **Output:** 📄 `SBATCHSubArr-DEDUP.sbatch`
 6. In Bash, run the following commands to obtain the deduplicated files:
