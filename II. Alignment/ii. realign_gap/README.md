@@ -32,6 +32,7 @@
 3. In Bash, run the following commands to obtain the realigned files:
    ```
    conda activate B-PSID
+   touch *
    sbatch realignGap.sbatch
    ```
    **Output:** 📁 `realignments`
