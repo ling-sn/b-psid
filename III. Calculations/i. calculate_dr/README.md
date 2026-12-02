@@ -29,7 +29,7 @@
 3. In Bash, run the following commands to obtain the output TSVs:
    ```
    conda activate B-PSID
-   touch *
+   find . -exec touch {} +
    sbatch run_calculate_dr.sbatch
    ```
    **Output:** 📁 `calculations`
