@@ -310,6 +310,36 @@ class FilterTSV:
          inplace = True
       )
       return df
+   
+   def filter_sites(
+      self, all_merged: dict, 
+      mergedata: MergeData,
+      email: str,
+      final_dir: Path
+   ):
+      """
+      PURPOSE:
+      Obtain WT dataframes with filtered rate ratios
+      """
+      for location in ["Cyto", "Nuc"]:
+         ## Implicitly ignore 7LKO and only handle 7KO and WT data
+         # (i) Open up 7KO dataframe 
+         # (ii) Calculate rate ratios
+         knockout_df = self.calc_rr(
+            all_merged["7KO-" + location], "7KO"
+         )
+         top5_perc = knockout_df["RateRatio"].quantile(0.95)
+         
+         # (i) Open up WT dataframe
+         # (ii) Calculate rate ratios
+         # (iii) Only keep rate ratios >= 95th percentile from 7KO distribution
+         wt_df = self.calc_rr(
+            all_merged["WT-" + location], "WT"
+         )
+         filtered_wt_df = wt_df[wt_df["RateRatio"] >= top5_perc]
+         
+         ## After rate ratio filtering, create final outputs
+         mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
       
 def main(email: str):
    """
@@ -366,26 +396,7 @@ def main(email: str):
             """
             all_merged[subfolder.name] = df_merged
             
-      ## Collect WT dataframes with filtered rate ratios
-      for location in ["Cyto", "Nuc"]:
-         ## Implicitly ignore 7LKO and only handle 7KO and WT data
-         # (i) Open up 7KO dataframe 
-         # (ii) Calculate rate ratios
-         knockout_df = filtertsv.calc_rr(
-            all_merged["7KO-" + location], "7KO"
-         )
-         top5_perc = knockout_df["RateRatio"].quantile(0.95)
-         
-         # (i) Open up WT dataframe
-         # (ii) Calculate rate ratios
-         # (iii) Only keep rate ratios >= 95th percentile from 7KO distribution
-         wt_df = filtertsv.calc_rr(
-            all_merged["WT-" + location], "WT"
-         )
-         filtered_wt_df = wt_df[wt_df["RateRatio"] >= top5_perc]
-         
-         ## After rate ratio filtering, create final outputs
-         mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
+      filtertsv.filter_sites(all_merged, mergedata, email, final_dir)
 
    except Exception as e:
       print(f"Failed to create merged .tsv file: {e}")
