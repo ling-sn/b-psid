@@ -29,6 +29,7 @@
 3. In Bash, run the following commands to obtain the split BAMs:
    ```
    conda activate B-PSID
+   touch *
    sbatch split.sbatch
    ```
    **Output:** Split BAM files (`fwd.bam` and `rev.bam`). These will be saved in the same locations as the original BAMs, _i.e.,_ in the subfolders of 📁 `realignments`.
