@@ -109,8 +109,8 @@ if __name__ == "__main__":
       "-C",
       "--threads", 
       type = int, 
-      default = 8, 
-      help = "Specify the number of CPUs (default: 8)."
+      default = 4, 
+      help = "Specify the number of CPUs (default: 4)."
    )
    parser.add_argument(
       "--email", 
