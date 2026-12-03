@@ -12,6 +12,7 @@ import re
 import concurrent.futures
 import Bio
 from Bio import Entrez
+from functools import partial
 pd.options.mode.chained_assignment = None
 
 class SearchDB:
@@ -187,15 +188,13 @@ class MergeData:
          with concurrent.futures.ThreadPoolExecutor(max_workers = threads) as executor:
             df["AllAssocGenes"] = list(
                executor.map(
-                  searchdb.obtain_all_genes, 
-                  email, 
+                  partial(searchdb.obtain_all_genes, email), 
                   df["AllAssocTranscripts"]
                )
             )
             df["MANETranscripts"] = list(
                executor.map(
-                  searchdb.obtain_mane, 
-                  email, 
+                  partial(searchdb.obtain_mane, email),
                   df["AllAssocGenes"]
                )
             )
