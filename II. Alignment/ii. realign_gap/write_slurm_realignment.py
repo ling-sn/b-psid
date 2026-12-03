@@ -21,7 +21,7 @@ def main(
    which then realigns reads to be more deletion-aware.
    """
    current_path = Path.cwd()
-   output = current_path/"realignGap.sbatch"
+   output = current_path/"run_realignment.sbatch"
    
    start_dir = Path(current_path/star_folder)
    if not start_dir.exists():
