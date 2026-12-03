@@ -75,7 +75,7 @@ def main(email: str, slurm_acct: str, walltime: str, mem: int, library: str):
                with open(output, "a") as f:
                   if index != 0:
                      f.write("\n")
-                  task = (f'\n"python3 split.py --bam_folder {subfolder.stem} --library_type {library}"')
+                  task = (f'"python3 split.py --bam_folder {subfolder.stem} --library_type {library}"')
                   f.write(task)
 
          ## Once all tasks have been added, finish up SBATCH template
