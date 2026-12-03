@@ -371,13 +371,13 @@ def main(email: str):
             tsv_list = sorted(
                subfolder.glob("*.tsv"),
                # Order by replicate integer
-               key = lambda x: int(re.search(r"Rep(\d+)", x.name).group(1))
+               key = lambda x: int(re.search(r"(\d+)-", x.name).group(1))
             )
 
             ## Merge by replicate (Rep 1-3)
             merged_bs_nbs = []
             for suffix in ["-BS", "-NBS"]:
-               merged = mergedata.merge_reps(suffix, tsv_list, subfolder)
+               merged = mergedata.merge_reps(suffix, tsv_list)
                merged_bs_nbs.append(merged)
             
             ## Merge by BS-NBS
