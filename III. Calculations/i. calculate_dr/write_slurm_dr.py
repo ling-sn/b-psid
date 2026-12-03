@@ -44,10 +44,10 @@ def main(
          template_start = textwrap.dedent(
             f"""\
             #!/usr/bin/env bash
-            #SBATCH --job-name=calculate_dr
+            #SBATCH --job-name=CALCULATE
             #SBATCH --mail-user={email}
             #SBATCH --mail-type=BEGIN,END,FAIL
-            #SBATCH --output=calculate_dr_%u_%A_%a.out
+            #SBATCH --output=CALCULATE_%u_%A_%a.out
             #SBATCH --array=0-{num_jobs}
             #SBATCH --account={slurm_acct}
             #SBATCH --time={walltime}
