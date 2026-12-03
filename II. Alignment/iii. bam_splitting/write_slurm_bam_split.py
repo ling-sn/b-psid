@@ -55,7 +55,7 @@ def main(email: str, slurm_acct: str, walltime: str, mem: int, library: str):
             # This requires a conda environment with samtools, pysam, and parasail (B-PSID)
             # 
             # To call this script:
-            # sbatch split.sbatch
+            # sbatch run_split.sbatch
             ################################################################################
 
             module purge
