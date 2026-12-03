@@ -13,7 +13,7 @@ def main(email: str, slurm_acct: str, walltime: str, mem: int, library: str):
    * Automatically appends new task containing BAM folder to SBATCH script.
    """
    current_path = Path.cwd()
-   output = current_path/"split.sbatch"
+   output = current_path/"run_split.sbatch"
    
    start_dir = current_path/"realignments"
    if not start_dir.exists():
