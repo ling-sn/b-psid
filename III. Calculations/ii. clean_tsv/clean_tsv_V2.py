@@ -224,7 +224,7 @@ class MergeData:
       merge_type: str
    ):
       df1_colnames = list_of_dfs[0].columns.tolist()
-      selected_colnames = df1_colnames[0:18]
+      selected_colnames = df1_colnames[1:18]
       merged = list_of_dfs[0]
 
       for df in list_of_dfs[1:]:
