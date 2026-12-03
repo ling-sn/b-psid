@@ -7,7 +7,6 @@ from pathlib import Path
 import traceback
 import argparse
 import pandas as pd
-import numpy as np
 import pysam  # type: ignore
 from pysam import FastaFile  # type: ignore
 import pysamstats # type: ignore
