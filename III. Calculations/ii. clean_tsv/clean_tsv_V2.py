@@ -188,7 +188,7 @@ class MergeData:
          with concurrent.futures.ThreadPoolExecutor(max_workers = threads) as executor:
             df["AllAssocGenes"] = list(
                executor.map(
-                  partial(searchdb.obtain_all_genes, email), 
+                  partial(searchdb.obtain_all_genes, email), # Lock in email so it's not looped over
                   df["AllAssocTranscripts"]
                )
             )
@@ -334,9 +334,7 @@ class FilterTSV:
          # (i) Open up WT dataframe
          # (ii) Calculate rate ratios
          # (iii) Only keep rate ratios >= 95th percentile from 7KO distribution
-         wt_df = self.calc_rr(
-            all_merged["WT-" + location], "WT"
-         )
+         wt_df = self.calc_rr(all_merged["WT-" + location], "WT")
          filtered_wt_df = wt_df[wt_df["RateRatio"] >= top5_perc]
          
          ## After rate ratio filtering, create final outputs
