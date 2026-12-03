@@ -8,6 +8,7 @@ from pathlib import Path
 import traceback
 import argparse
 import pandas as pd
+import numpy as np
 import re
 import concurrent.futures
 import Bio
@@ -300,7 +301,10 @@ class FilterTSV:
       df["nbs_ratio"] = df["num_nbs_dels"] / df["total_nbs"]
       
       ## Calculate rate ratio (RR)
-      df["RateRatio"] = df["bs_ratio"] / df["nbs_ratio"]
+      # If nbs_ratio == 0, then replace RateRatio with NA (otherwise, will be inf)
+      df["RateRatio"] = (
+         df["bs_ratio"] / df["nbs_ratio"].where(df["nbs_ratio"] != 0, np.nan)
+      )
       
       """
       PART III:
