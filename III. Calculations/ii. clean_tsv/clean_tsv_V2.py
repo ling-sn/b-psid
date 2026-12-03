@@ -254,10 +254,7 @@ class MergeData:
       return merged
       
 class FilterTSV:
-   def calc_rr(
-      self, df: pd.DataFrame, 
-      sample_type: str
-   ):
+   def calc_rr(self, df: pd.DataFrame):
       """
       PURPOSE:
       Calculate rate ratios for each UNUAR site, and return the 
@@ -279,7 +276,7 @@ class FilterTSV:
             selected_cols = [
                col for col in df.columns
                if re.search(
-                  rf"^{sample_type}_Rep(\d+)_{count_type}_{treatment}$", 
+                  rf"^Rep(\d+)_{count_type}_{treatment}$", 
                   col
                )
             ] 
@@ -331,8 +328,7 @@ class FilterTSV:
          ## Implicitly ignore 7LKO and only handle 7KO and WT data
          # (i) Open up 7KO dataframe 
          # (ii) Calculate rate ratios
-         knockout_df = self.calc_rr(
-            all_merged["7KO-" + location], "7KO"
+         knockout_df = self.calc_rr(all_merged["7KO-" + location]
          )
          top5_perc = knockout_df["RateRatio"].quantile(0.95)
          
@@ -387,9 +383,9 @@ def main(email: str):
             """
             df1 = merged_bs_nbs[0]
             df2 = merged_bs_nbs[1]
-            selected_colnames = (df1.columns.tolist())[0:18]
+            selected_colnames = (df1.columns.tolist())[1:18] # Exclude TranscriptID
             
-            if not (df1.empty and df2.empty):
+            if not df1.empty and not df2.empty:
                df_merged = pd.merge(df1, df2, on = selected_colnames, how = "outer")
             elif df1.empty:
                df_merged = df2
