@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-#SBATCH --job-name=clean_tsv
+#SBATCH --job-name=CLEAN
 #SBATCH --mail-user=YOUR_UNIQNAME@umich.edu
 #SBATCH --mail-type=BEGIN,END,FAIL
-#SBATCH --output=clean_tsv_%u_%A_%a.out
+#SBATCH --output=CLEAN_%u_%A_%a.out
 #SBATCH --account=cweidman99
 #SBATCH --time=30:00
 #SBATCH --mem=30000m
