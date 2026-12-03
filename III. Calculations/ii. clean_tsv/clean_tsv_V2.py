@@ -220,26 +220,24 @@ class MergeData:
          raise
       
    def iteratively_merge(
-      self, list_of_dfs: list, 
+      self, df_list: list, 
+      selected_colnames: list,
       merge_type: str
    ):
-      df1_colnames = list_of_dfs[0].columns.tolist()
-      selected_colnames = df1_colnames[1:18]
-      merged = list_of_dfs[0]
-
-      for df in list_of_dfs[1:]:
+      merged = df_list[0]
+      for df in df_list[1:]:
          if not df.empty:
             merged = pd.merge(
                merged, df,
                on = selected_colnames,
                how = merge_type
             )
-   
       return merged
 
    def merge_reps(
       self, suffix: str, 
-      tsv_list: list
+      tsv_list: list,
+      selected_colnames: list
    ) -> pd.DataFrame:
       """
       1. Search TSVs for matching suffix in filename
@@ -250,7 +248,9 @@ class MergeData:
       """
       matches = [tsv for tsv in tsv_list if re.search(suffix, tsv.stem)]
       df_list = [pd.read_csv(str(file), sep = "\t") for file in matches]
-      merged = self.iteratively_merge(df_list, "outer").drop_duplicates()
+      merged = self.iteratively_merge(
+         df_list, selected_colnames, "outer"
+      ).drop_duplicates()
       return merged
       
 class FilterTSV:
@@ -372,8 +372,9 @@ def main(email: str):
 
             ## Merge by replicate (Rep 1-3)
             merged_bs_nbs = []
+            selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
             for suffix in ["-BS", "-NBS"]:
-               merged = mergedata.merge_reps(suffix, tsv_list)
+               merged = mergedata.merge_reps(suffix, tsv_list, selected_colnames)
                merged_bs_nbs.append(merged)
             
             ## Merge by BS-NBS
@@ -383,7 +384,6 @@ def main(email: str):
             """
             df1 = merged_bs_nbs[0]
             df2 = merged_bs_nbs[1]
-            selected_colnames = (df1.columns.tolist())[1:18] # Exclude TranscriptID
             
             if not df1.empty and not df2.empty:
                df_merged = pd.merge(df1, df2, on = selected_colnames, how = "outer")
