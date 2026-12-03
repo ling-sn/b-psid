@@ -173,45 +173,51 @@ class MergeData:
       email: str,
       final_dir: Path
    ):
-      """
-      PURPOSE:
-      Explicitly list all genes associated with transcripts at UNUAR site.
-      """
-      ## Initialize class
-      searchdb = SearchDB()
-      
-      ## Obtain all associated genes and MANE transcripts
-      MAX_THREADS = 20
-      threads = min(MAX_THREADS, len(df["AllAssocTranscripts"]))
-      with concurrent.futures.ThreadPoolExecutor(max_workers = threads) as executor:
-         df["AllAssocGenes"] = list(
-            executor.map(
-               searchdb.obtain_all_genes, 
-               email, 
-               df["AllAssocTranscripts"]
+      try: 
+         """
+         PURPOSE:
+         Explicitly list all genes associated with transcripts at UNUAR site.
+         """
+         ## Initialize class
+         searchdb = SearchDB()
+         
+         ## Obtain all associated genes and MANE transcripts
+         MAX_THREADS = 20
+         threads = min(MAX_THREADS, len(df["AllAssocTranscripts"]))
+         with concurrent.futures.ThreadPoolExecutor(max_workers = threads) as executor:
+            df["AllAssocGenes"] = list(
+               executor.map(
+                  searchdb.obtain_all_genes, 
+                  email, 
+                  df["AllAssocTranscripts"]
+               )
             )
-         )
-         df["MANETranscripts"] = list(
-            executor.map(
-               searchdb.obtain_mane, 
-               email, 
-               df["AllAssocGenes"]
+            df["MANETranscripts"] = list(
+               executor.map(
+                  searchdb.obtain_mane, 
+                  email, 
+                  df["AllAssocGenes"]
+               )
             )
-         )
-         df["SiteInMANE"] = list(
-            executor.map(
-               searchdb.check_site_in_mane,
-               df["AllAssocTranscripts"],
-               df["MANETranscripts"]
+            df["SiteInMANE"] = list(
+               executor.map(
+                  searchdb.check_site_in_mane,
+                  df["AllAssocTranscripts"],
+                  df["MANETranscripts"]
+               )
             )
-         )
-      df.insert(0, "AllAssocGenes", df.pop("AllAssocGenes"))
-      df.insert(1, "MANETranscripts", df.pop("MANETranscripts"))
-      df.insert(2, "SiteInMANE", df.pop("SiteInMANE"))
-      
-      ## Save merged dataframe as TSV
-      merged_dir = final_dir/f"{location}.tsv"
-      df.to_csv(merged_dir, sep = "\t", index = False)
+         df.insert(0, "AllAssocGenes", df.pop("AllAssocGenes"))
+         df.insert(1, "MANETranscripts", df.pop("MANETranscripts"))
+         df.insert(2, "SiteInMANE", df.pop("SiteInMANE"))
+         
+         ## Save merged dataframe as TSV
+         merged_dir = final_dir/f"{location}.tsv"
+         df.to_csv(merged_dir, sep = "\t", index = False)
+         
+      except Exception as e:
+         print(f"Failed to conduct NCBI lookup: {e}")
+         traceback.print_exc()
+         raise
       
    def iteratively_merge(
       self, list_of_dfs: list, 
