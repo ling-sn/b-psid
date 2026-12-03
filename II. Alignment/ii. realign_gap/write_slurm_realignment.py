@@ -63,7 +63,7 @@ def main(
             # This requires a conda environment with samtools, pysam, and parasail (B-PSID)
             # 
             # To call this script:
-            # sbatch realignGap.sbatch
+            # sbatch run_realignment.sbatch
             ################################################################################
 
             module purge
