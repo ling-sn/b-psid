@@ -224,6 +224,7 @@ class BaseDelCounter:
       * min_baseq: Minimum base quality to be considered as a count
       """
       bamfile = pysam.AlignmentFile(input_bam_name, "rb")
+      del_bamfile = pysam.AlignmentFile(input_bam_name, "rb")
       fastafile = FastaFile(fasta_dir) 
 
       try:
@@ -254,11 +255,12 @@ class BaseDelCounter:
                         "Chrom": chrom,
                         "GenomicModBase": stats["pos"],
                         **{base: stats[base] for base in base_keys}, # Unpack base_ct dict
-                        "Deletions": self.count_single_dels(chrom, pos, bamfile)
+                        "Deletions": self.count_single_dels(chrom, pos, del_bamfile)
                      }
                   )
             
          bamfile.close()
+         del_bamfile.close()
       except Exception as e:
          print(f"Failed to count bases/deletions in UNUAR sites"
                f" within chromosome {chrom}: {e}")
@@ -442,7 +444,7 @@ def main(folder_name: str, fasta: str, rep_index: str):
          
          ## Filter out sites
          output_tsv_name = processed_folder/f"{folder_name}.tsv"
-         counter.create_tsv(df_calc, key, folder_name, output_tsv_name)
+         counter.create_tsv(df_calc, key, output_tsv_name)
 
    except Exception as e:
       print("Failed to calculate observed & real deletion rates in "
