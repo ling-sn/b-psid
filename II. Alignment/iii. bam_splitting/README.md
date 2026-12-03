@@ -25,11 +25,11 @@
    ```
    python3 write_slurm_bam_split.py --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 30:00 --mem 3000 --library RF
    ```
-   **Output:** 📄 `split.sbatch`
+   **Output:** 📄 `run_split.sbatch`
 3. In Bash, run the following commands to obtain the split BAMs:
    ```
    conda activate B-PSID
-   sbatch split.sbatch
+   sbatch run_split.sbatch
    ```
    **Output:** Split BAM files (`fwd.bam` and `rev.bam`). These will be saved in the same locations as the original BAMs, _i.e.,_ in the subfolders of 📁 `realignments`.
 
