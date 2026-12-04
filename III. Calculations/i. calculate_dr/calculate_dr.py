@@ -63,7 +63,7 @@ class BaseDelCounter:
       df_transcripts["AllAssocTranscripts"] = (
          df_transcripts["AllAssocTranscripts"] + 
          ", " + 
-         df_transcripts["TranscriptID"]
+         df_calc["TranscriptID"]
       )
       df_calc.drop(columns = "TranscriptID", inplace = True)
 
