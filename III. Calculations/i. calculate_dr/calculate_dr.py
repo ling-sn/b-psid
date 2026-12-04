@@ -59,15 +59,8 @@ class BaseDelCounter:
          ]
       )
       
-      ## Ensure that main transcript is included in AllAssocTranscripts
-      df_transcripts["AllAssocTranscripts"] = (
-         df_transcripts["AllAssocTranscripts"] + 
-         ", " + 
-         df_calc["TranscriptID"]
-      )
+      ## Prepare dataframes for merging
       df_calc.drop(columns = "TranscriptID", inplace = True)
-
-      ## Sort rows by deletion rate
       dr_pattern = key["DeletionRate"]
       df_calc.sort_values(by = dr_pattern, ascending = False, inplace = True)
       
