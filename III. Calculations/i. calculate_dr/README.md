@@ -9,7 +9,7 @@
 ### Overview
 * Opens up `fwd.bam` and `rev.bam` separately, and then obtains base and deletion counts for each.
 * After each process concludes, count results are concatenated into one dataframe and deletion rates are calculated.
-* No TSV filtering occurs at this step of the pipeline.
+* No site filtering occurs at this step of the pipeline.
 
 ### Instructions
 1. Excluding the 📁 `realignments` folder (which should already exist), upload the remaining starter files to your GLC directory.
@@ -86,7 +86,7 @@ python3 calculate_dr.py --folder_name KEH-Rep1-7LKO-HEK293T-Cyto-NBS --fasta ~/u
 
 * Because there were many rows with duplicate Chrom and GenomicModbase pairs in this dataframe, there were also duplicate counts in the output TSVs based on how the counting algorithm was designed.
   * As a solution, duplicate pairs were dropped when **fwd_unuar** and **rev_unuar** were read in as dataframes in `calculate_dr.py`.
-  * Each Chrom and GenomicModBase pair was associated with multiple TranscriptIDs, so all transcripts were grouped in a separate column "OtherAssocTranscripts" prior to the pairs (excluding the first occurrence) being dropped.
+  * Each Chrom and GenomicModBase pair was associated with multiple TranscriptIDs, so all transcripts were grouped in a separate column "AllAssocTranscripts" prior to the pairs (excluding the first occurrence) being dropped.
 * Filtering statistics:
   * **Original left-joined TSV:** 3425693 rows
   * **fwd_unuar:** 1057146 rows
