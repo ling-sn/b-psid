@@ -10,7 +10,6 @@ import argparse
 import pandas as pd
 import numpy as np
 import re
-import math
 import concurrent.futures
 import Bio
 from Bio import Entrez
@@ -261,7 +260,7 @@ class MergeData:
       
 class FilterTSV:
    def arcsin_transform(self, number: float):
-      return math.asin(math.sqrt(number))
+      return np.asin(np.sqrt(number))
    
    def calc_AD(self, df: pd.DataFrame):
       """
@@ -317,7 +316,10 @@ class FilterTSV:
       MIN_COV = 20
       df["ArcsineDiff"] = (
          self.arcsin_transform(df["bs_ratio"]) - self.arcsin_transform(df["nbs_ratio"])
-      ).where(df["total_bs"] & df["total_nbs"] >= MIN_COV, np.nan)
+      ).where(
+         (df["total_bs"] >= MIN_COV) & (df["total_nbs"] >= MIN_COV), 
+         np.nan
+      )
       
       """
       PART III:
