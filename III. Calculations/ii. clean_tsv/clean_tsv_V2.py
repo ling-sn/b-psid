@@ -257,7 +257,7 @@ class FilterTSV:
    def calc_AD(self, df: pd.DataFrame):
       """
       PURPOSE:
-      Calculate arcsine difference of proportions for each UNUAR site, 
+      Calculate arcsine difference (AD) of proportions for each UNUAR site, 
       and return the updated dataframe.
       ---
       PART I:
@@ -284,7 +284,7 @@ class FilterTSV:
       
       """
       PART II: 
-      Create columns required for calculating arcsin difference (AD) of proportions.
+      Create columns required for calculating AD of proportions.
       If denominator of either ratio is 0, then code ratio as NA.
       
       AD = [(BS deletions) / (Total BS)] - [(NBS deletions) / (Total NBS)]
@@ -305,12 +305,12 @@ class FilterTSV:
          df["num_nbs_dels"] / df["total_nbs"]
       ).where(df["total_nbs"] != 0, np.nan)
       
-      ## Calculate arcsin difference (AD)
+      ## Calculate AD
       df["ArcsinDiff"] = df["bs_ratio"] - df["nbs_ratio"]
       
       """
       PART III:
-      Sort dataframe by arcsin difference (highest -> lowest).
+      Sort dataframe by AD (highest -> lowest).
       """
       df.sort_values(
          by = "ArcsinDiff",
@@ -327,7 +327,7 @@ class FilterTSV:
    ):
       """
       PURPOSE:
-      Obtain WT dataframes with filtered arcsin differences (ADs)
+      Obtain WT dataframes with filtered arcsine differences (ADs)
       """
       for location in ["Cyto", "Nuc"]:
          ## Only handle 7KO and WT data
