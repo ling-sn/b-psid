@@ -328,7 +328,7 @@ class FilterTSV:
       Obtain WT dataframes with filtered rate ratios
       """
       for location in ["Cyto", "Nuc"]:
-         ## Implicitly ignore 7LKO and only handle 7KO and WT data
+         ## Only handle 7KO and WT data
          # (i) Open up 7KO dataframe 
          # (ii) Calculate rate ratios
          knockout_df = self.calc_rr(all_merged["7KO-" + location]
