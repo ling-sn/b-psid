@@ -306,7 +306,7 @@ class FilterTSV:
       ).where(df["total_nbs"] != 0, np.nan)
       
       ## Calculate AD
-      df["ArcsinDiff"] = df["bs_ratio"] - df["nbs_ratio"]
+      df["ArcsineDiff"] = df["bs_ratio"] - df["nbs_ratio"]
       
       """
       PART III:
