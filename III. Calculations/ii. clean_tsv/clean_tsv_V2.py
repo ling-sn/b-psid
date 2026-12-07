@@ -313,7 +313,7 @@ class FilterTSV:
       Sort dataframe by AD (highest -> lowest).
       """
       df.sort_values(
-         by = "ArcsinDiff",
+         by = "ArcsineDiff",
          ascending = False, 
          inplace = True
       )
