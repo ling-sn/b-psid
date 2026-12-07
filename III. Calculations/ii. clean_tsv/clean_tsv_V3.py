@@ -366,7 +366,7 @@ class FilterTSV:
          ## After AD filtering, create final outputs
          mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
       
-def main(email: str):
+def main(stat_method: str, email: str):
    """
    PURPOSE:
    Filters .tsv files in grouped folders
@@ -437,10 +437,6 @@ if __name__ == "__main__":
       description = "Filters for high-confidence modified sites after deletion rate calculation."
    )
    parser.add_argument(
-      "--email", 
-      default = "uniqname@umich.edu"
-   )
-   parser.add_argument(
       "--stat_method", 
       help = (
          "Specify which statistical method you want to use for filtering "
@@ -450,8 +446,12 @@ if __name__ == "__main__":
       choices = ["arcsine", "fisher"], 
       default = "arcsine"
    )
+   parser.add_argument(
+      "--email", 
+      default = "uniqname@umich.edu"
+   )
    args = parser.parse_args()
    
-   print("Finding high-confidence sites...")
-   main(args.email)
+   print("Determining high-confidence modified sites...")
+   main(args.stat_method, args.email)
    print("Process finished.")
