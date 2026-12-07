@@ -434,14 +434,24 @@ def main(email: str):
     
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
-      description = "Merges and cleans dataframes from deletion rate calculation."
+      description = "Filters for high-confidence modified sites after deletion rate calculation."
    )
    parser.add_argument(
       "--email", 
       default = "uniqname@umich.edu"
    )
+   parser.add_argument(
+      "--stat_method", 
+      help = (
+         "Specify which statistical method you want to use for filtering "
+         "high-confidence modified sites. Options: Arcsine difference of "
+         "proportions, Fisher's Exact Test"
+      ),
+      choices = ["arcsine", "fisher"], 
+      default = "arcsine"
+   )
    args = parser.parse_args()
    
-   print("Cleaning .tsv files...")
+   print("Finding high-confidence sites...")
    main(args.email)
    print("Process finished.")
