@@ -372,6 +372,10 @@ def main(email: str):
             )
 
             ## Merge by replicate (Rep 1-3)
+            """
+            EXAMPLE:
+            Rep1-WT-Cyto-BS + Rep2-WT-Cyto-BS + Rep3-WT-Cyto-BS -> WT-Cyto-BS
+            """
             merged_bs_nbs = []
             selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
             for suffix in ["-BS", "-NBS"]:
