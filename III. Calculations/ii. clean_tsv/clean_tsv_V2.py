@@ -371,7 +371,7 @@ def main(email: str):
                key = lambda x: int(re.search(r"(\d+)-", x.name).group(1))
             )
 
-            ## Merge by replicate (Rep 1-3)
+            ## Merge replicates (Rep 1-3)
             """
             EXAMPLE:
             Rep1-WT-Cyto-BS + Rep2-WT-Cyto-BS + Rep3-WT-Cyto-BS -> WT-Cyto-BS
@@ -382,7 +382,7 @@ def main(email: str):
                merged = mergedata.merge_reps(suffix, tsv_list, selected_colnames)
                merged_bs_nbs.append(merged)
             
-            ## Merge by BS-NBS
+            ## Merge BS-NBS
             """
             EXAMPLE: 
             WT-Cyto-BS + WT-Cyto-NBS -> WT-Cyto
