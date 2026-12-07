@@ -181,6 +181,11 @@ class MergeData:
          PURPOSE:
          Explicitly list all genes associated with transcripts at UNUAR site.
          """
+         ## Check if dataframe is empty
+         if df.empty:
+            print(f"No sites passed filtering for {location}.")
+            return
+         
          ## Initialize class
          searchdb = SearchDB()
          
@@ -288,13 +293,12 @@ class FilterTSV:
       
       """
       PART II: 
-      Create columns required for calculating AD of proportions.
-      If denominator of either ratio is 0, then code ratio as NA.
-      
+      Create columns required for calculating AD of proportions:
       AD = arcsin[sqrt(bs_ratio)] - arcsin[sqrt(nbs_ratio)]
          * (Positive) AD > 0: BS deletion ratio is greater than NBS deletion ratio
          * (Negative) AD < 0: BS deletion ratio is less than NBS deletion ratio
       """
+      ## If denominator of either ratio is 0, then code ratio as NA.
       # (i) BS deletion ratio
       df["num_bs_dels"] = df[all_cols["bs_deletions_cols"]].sum(axis = 1)
       df["total_bs"] = df[all_cols["bs_totalcoverage_cols"]].sum(axis = 1)
@@ -309,14 +313,15 @@ class FilterTSV:
          df["num_nbs_dels"] / df["total_nbs"]
       ).where(df["total_nbs"] != 0, np.nan)
       
-      ## Calculate AD
+      ## Calculate AD for sites where total_bs & total_nbs >= 20 reads
+      MIN_COV = 20
       df["ArcsineDiff"] = (
          self.arcsin_transform(df["bs_ratio"]) - self.arcsin_transform(df["nbs_ratio"])
-      )
+      ).where(df["total_bs"] & df["total_nbs"] >= MIN_COV, np.nan)
       
       """
       PART III:
-      Sort dataframe by AD (highest -> lowest).
+      Sort dataframe by AD (highest -> lowest)
       """
       df.sort_values(
          by = "ArcsineDiff",
