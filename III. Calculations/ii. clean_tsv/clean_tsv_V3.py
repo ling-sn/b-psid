@@ -259,13 +259,12 @@ class MergeData:
       ).drop_duplicates()
       return merged
       
-class FilterTSV:
+class ArcsineDiff:
    """
-   USER TOGGLE #1: Filtering sites by arcsine difference [AD]
+   STAT METHOD #1: Filtering sites by arcsine difference [AD]
    1. Calculate AD test statistic for each site in 7KO distribution (null data),
-      then determine 95th percentile.
-   2. Use 95th percentile as filter cutoff for sites in WT distribution; 
-      specifically, only keep sites that exceed the threshold.
+      then determine 95th percentile cutoff.
+   2. In WT distribution, filter for sites that exceed this cutoff.
    """
    def arcsin_transform(self, number: float):
       return np.asin(np.sqrt(number))
@@ -365,18 +364,21 @@ class FilterTSV:
          
          ## After AD filtering, create final outputs
          mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
-      
+
+class FisherExactTest:
+   pass ## DELETE LATER
+
 def main(stat_method: str, email: str):
    """
    PURPOSE:
-   Filters .tsv files in grouped folders
+   Filters dataframes with deletion rates by sample type.
    """
    current_path = Path.cwd()
    start_dir = current_path/"calculations"
 
    ## Initialize classes
    mergedata = MergeData()
-   filtertsv = FilterTSV()
+   AD = ArcsineDiff()
 
    try: 
       ## Create output folder directories
@@ -424,11 +426,14 @@ def main(stat_method: str, email: str):
             subfolder.name = 7KO-Cyto
             """
             all_merged[subfolder.name] = df_merged
-            
-      filtertsv.filter_sites(all_merged, mergedata, email, final_dir)
+      
+      if stat_method == "arcsine":
+         AD.filter_sites(all_merged, mergedata, email, final_dir)
+      elif stat_method == "fisher":
+         pass ## DELETE LATER
 
    except Exception as e:
-      print(f"Failed to create merged .tsv file: {e}")
+      print(f"Failed to find high-confidence sites: {e}")
       traceback.print_exc()
       raise
     
