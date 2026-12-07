@@ -260,6 +260,13 @@ class MergeData:
       return merged
       
 class FilterTSV:
+   """
+   USER TOGGLE #1: Filtering sites by arcsine difference [AD]
+   1. Calculate AD test statistic for each site in 7KO distribution (null data),
+      then determine 95th percentile.
+   2. Use 95th percentile as filter cutoff for sites in WT distribution; 
+      specifically, only keep sites that exceed the threshold.
+   """
    def arcsin_transform(self, number: float):
       return np.asin(np.sqrt(number))
    
