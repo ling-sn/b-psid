@@ -2,7 +2,7 @@
 @author: ling-sn
 Last updated: December 2026
 Use B-PSID conda environment
-MAIN CHANGE: Use rate ratio distribution instead of Fisher's Exact Test
+MAIN CHANGE: Use arcsine differences instead of Fisher's Exact Test
 """
 from pathlib import Path
 import traceback
@@ -254,11 +254,11 @@ class MergeData:
       return merged
       
 class FilterTSV:
-   def calc_rr(self, df: pd.DataFrame):
+   def calc_AD(self, df: pd.DataFrame):
       """
       PURPOSE:
-      Calculate rate ratios for each UNUAR site, and return the 
-      updated dataframe.
+      Calculate arcsine difference of proportions for each UNUAR site, 
+      and return the updated dataframe.
       ---
       PART I:
       Collect lists of corresponding count columns and store them
@@ -284,34 +284,36 @@ class FilterTSV:
       
       """
       PART II: 
-      Create columns required for calculating rate ratios (RR).
+      Create columns required for calculating arcsin difference (AD) of proportions.
+      If denominator of either ratio is 0, then code ratio as NA.
       
-      RR = [(BS deletions) / (Total BS)] ÷ [(NBS deletions) / (Total NBS)]
-         * (High) RR > 1.0: BS deletion ratio is greater than NBS deletion ratio
-         * (Low) RR < 1.0: BS deletion ratio is less than NBS deletion ratio
+      AD = [(BS deletions) / (Total BS)] - [(NBS deletions) / (Total NBS)]
+         * (Positive) AD > 0: BS deletion ratio is greater than NBS deletion ratio
+         * (Negative) AD < 0: BS deletion ratio is less than NBS deletion ratio
       """
       # (i) BS deletion ratio
       df["num_bs_dels"] = df[all_cols["bs_deletions_cols"]].sum(axis = 1)
       df["total_bs"] = df[all_cols["bs_totalcoverage_cols"]].sum(axis = 1)
-      df["bs_ratio"] = df["num_bs_dels"] / df["total_bs"]
+      df["bs_ratio"] = (
+         df["num_bs_dels"] / df["total_bs"]
+      ).where(df["total_bs"] != 0, np.nan)
       
       # (ii) NBS deletion ratio
       df["num_nbs_dels"] = df[all_cols["nbs_deletions_cols"]].sum(axis = 1)
       df["total_nbs"] = df[all_cols["nbs_totalcoverage_cols"]].sum(axis = 1)
-      df["nbs_ratio"] = df["num_nbs_dels"] / df["total_nbs"]
+      df["nbs_ratio"] = (
+         df["num_nbs_dels"] / df["total_nbs"]
+      ).where(df["total_nbs"] != 0, np.nan)
       
-      ## Calculate rate ratio (RR)
-      # If nbs_ratio == 0, then replace RateRatio with NA (otherwise, will be inf)
-      df["RateRatio"] = (
-         df["bs_ratio"] / df["nbs_ratio"].where(df["nbs_ratio"] != 0, np.nan)
-      )
+      ## Calculate arcsin difference (AD)
+      df["ArcsinDiff"] = df["bs_ratio"] - df["nbs_ratio"]
       
       """
       PART III:
-      Sort dataframe by rate ratios (highest -> lowest).
+      Sort dataframe by arcsin difference (highest -> lowest).
       """
       df.sort_values(
-         by = "RateRatio",
+         by = "ArcsinDiff",
          ascending = False, 
          inplace = True
       )
@@ -325,23 +327,23 @@ class FilterTSV:
    ):
       """
       PURPOSE:
-      Obtain WT dataframes with filtered rate ratios
+      Obtain WT dataframes with filtered arcsin differences (ADs)
       """
       for location in ["Cyto", "Nuc"]:
          ## Only handle 7KO and WT data
          # (i) Open up 7KO dataframe 
-         # (ii) Calculate rate ratios
-         knockout_df = self.calc_rr(all_merged["7KO-" + location]
+         # (ii) Calculate ADs
+         knockout_df = self.calc_AD(all_merged["7KO-" + location]
          )
          top5_perc = knockout_df["RateRatio"].quantile(0.95)
          
          # (i) Open up WT dataframe
-         # (ii) Calculate rate ratios
-         # (iii) Only keep rate ratios >= 95th percentile from 7KO distribution
-         wt_df = self.calc_rr(all_merged["WT-" + location], "WT")
+         # (ii) Calculate ADs
+         # (iii) Only keep AD >= 95th percentile from 7KO distribution
+         wt_df = self.calc_AD(all_merged["WT-" + location], "WT")
          filtered_wt_df = wt_df[wt_df["RateRatio"] >= top5_perc]
          
-         ## After rate ratio filtering, create final outputs
+         ## After AD filtering, create final outputs
          mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
       
 def main(email: str):
