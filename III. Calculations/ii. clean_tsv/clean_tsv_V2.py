@@ -10,6 +10,7 @@ import argparse
 import pandas as pd
 import numpy as np
 import re
+import math
 import concurrent.futures
 import Bio
 from Bio import Entrez
@@ -254,6 +255,9 @@ class MergeData:
       return merged
       
 class FilterTSV:
+   def arcsin_transform(self, number: float):
+      return math.asin(math.sqrt(number))
+   
    def calc_AD(self, df: pd.DataFrame):
       """
       PURPOSE:
@@ -287,7 +291,7 @@ class FilterTSV:
       Create columns required for calculating AD of proportions.
       If denominator of either ratio is 0, then code ratio as NA.
       
-      AD = [(BS deletions) / (Total BS)] - [(NBS deletions) / (Total NBS)]
+      AD = arcsin[sqrt(bs_ratio)] - arcsin[sqrt(nbs_ratio)]
          * (Positive) AD > 0: BS deletion ratio is greater than NBS deletion ratio
          * (Negative) AD < 0: BS deletion ratio is less than NBS deletion ratio
       """
@@ -306,7 +310,9 @@ class FilterTSV:
       ).where(df["total_nbs"] != 0, np.nan)
       
       ## Calculate AD
-      df["ArcsineDiff"] = df["bs_ratio"] - df["nbs_ratio"]
+      df["ArcsineDiff"] = (
+         self.arcsin_transform(df["bs_ratio"]) - self.arcsin_transform(df["nbs_ratio"])
+      )
       
       """
       PART III:
@@ -333,15 +339,14 @@ class FilterTSV:
          ## Only handle 7KO and WT data
          # (i) Open up 7KO dataframe 
          # (ii) Calculate ADs
-         knockout_df = self.calc_AD(all_merged["7KO-" + location]
-         )
-         top5_perc = knockout_df["RateRatio"].quantile(0.95)
+         knockout_df = self.calc_AD(all_merged["7KO-" + location])
+         top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
          
          # (i) Open up WT dataframe
          # (ii) Calculate ADs
          # (iii) Only keep AD >= 95th percentile from 7KO distribution
-         wt_df = self.calc_AD(all_merged["WT-" + location], "WT")
-         filtered_wt_df = wt_df[wt_df["RateRatio"] >= top5_perc]
+         wt_df = self.calc_AD(all_merged["WT-" + location])
+         filtered_wt_df = wt_df[wt_df["ArcsineDiff"] >= top5_perc]
          
          ## After AD filtering, create final outputs
          mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
