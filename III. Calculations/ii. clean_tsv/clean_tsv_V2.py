@@ -239,19 +239,32 @@ class MergeData:
             )
       return merged
 
-   def merge_reps(
-      self, suffix: str, 
+   def merge_dfs(
+      self, model_type: str, 
       tsv_list: list,
       selected_colnames: list
    ) -> pd.DataFrame:
       """
-      1. Search TSVs for matching suffix in filename
-      2. Put them in list
-      3. Read in as pandas dataframes
-      4. Iteratively merge dataframes with outer join (do not drop rows yet)
-      5. Drop rows that are completely identical
+      PURPOSE:
+      Merge replicate and BS/NBS files for each sample type:
+         1. Define regex pattern based on model_type ∈ {Dox, NoDox}
+         2. Search TSVs for matching pattern in filename
+         3. Put them in list
+         4. Read in as pandas dataframes
+         5. Iteratively merge dataframes with outer join (do not drop rows yet)
+         6. Drop rows that are completely identical
+      ---
+      EXAMPLE:
+      The following files will be merged into one dataframe:
+         * KEH-Rep1-Dox-7KO-HTPUS7-Cyto-BS
+         * KEH-Rep1-Dox-7KO-HTPUS7-Cyto-NBS
+         * KEH-Rep2-Dox-7KO-HTPUS7-Cyto-BS
+         * KEH-Rep2-Dox-7KO-HTPUS7-Cyto-NBS
+      The output will be:
+         * KEH-Dox-7KO-HTPUS7-Cyto
       """
-      matches = [tsv for tsv in tsv_list if re.search(suffix, tsv.stem)]
+      pattern = f"-{model_type}-.*"
+      matches = [tsv for tsv in tsv_list if re.search(pattern, tsv.stem)]
       df_list = [pd.read_csv(str(file), sep = "\t") for file in matches]
       merged = self.iteratively_merge(
          df_list, selected_colnames, "outer"
@@ -378,22 +391,20 @@ def main(email: str):
       all_merged = {}
       for subfolder in start_dir.iterdir():
          if subfolder.is_dir():
-            ## Collect paths of .tsv files and put in list
+            ## Collect paths of TSV files and put in list
             tsv_list = sorted(
                subfolder.glob("*.tsv"),
                # Order by replicate integer
                key = lambda x: int(re.search(r"(\d+)-", x.name).group(1))
             )
 
-            ## Merge replicates (Rep 1-3)
-            """
-            EXAMPLE:
-            Rep1-WT-Cyto-BS + Rep2-WT-Cyto-BS + Rep3-WT-Cyto-BS -> WT-Cyto-BS
-            """
+            ## Merge TSVs from subfolder
             merged_bs_nbs = []
             selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
-            for suffix in ["-BS", "-NBS"]:
-               merged = mergedata.merge_reps(suffix, tsv_list, selected_colnames)
+            for model_type in ["Dox", "NoDox"]:
+               merged = mergedata.merge_dfs(
+                  model_type, tsv_list, selected_colnames
+               )
                merged_bs_nbs.append(merged)
             
             ## Merge BS-NBS
