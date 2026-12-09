@@ -348,7 +348,7 @@ class FilterTSV:
       )
       return df
    
-   def filter_wt(
+   def filter_model(
       self, model_type: str, 
       location: str, 
       all_merged: dict,
@@ -391,14 +391,14 @@ class FilterTSV:
          null_name = f"NoDox-7KO-{location}"
          knockout_df = self.calc_AD(all_merged[null_name])
          top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
-         knockout_df.to_csv(final_dir/null_name, sep = "\t", index = False)
+         knockout_df.to_csv(final_dir/f"{null_name}.tsv", sep = "\t", index = False)
          
          ## Filter dataframes and output TSV
          # (b) Rescue, (c) Wild-type, (d) Overexpression
          for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
             output_name = str(model_type + location)
-            filtered_wt_df = self.filter_wt(model_type, location, all_merged, top5_perc)
-            mergedata.clean_tsv(filtered_wt_df, output_name, email, final_dir)
+            filtered_df = self.filter_model(model_type, location, all_merged, top5_perc)
+            mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       
 def main(email: str):
    """
