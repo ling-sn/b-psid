@@ -232,15 +232,22 @@ class MergeData:
       selected_colnames: list,
       merge_type: str
    ):
-      merged = df_list[0]
-      for df in df_list[1:]:
-         if not df.empty:
-            merged = pd.merge(
-               merged, df,
-               on = selected_colnames,
-               how = merge_type
-            )
-      return merged
+      try:
+         merged = df_list[0]
+         for df in df_list[1:]:
+            if not df.empty:
+               rep_cols = [col for col in df.columns if re.match(r"Rep\d+_", col)]
+               merged = pd.merge(
+                  merged, df[selected_colnames + rep_cols],
+                  on = selected_colnames,
+                  how = merge_type
+               )
+         return merged
+   
+      except Exception as e:
+         print(f"Failed to merge files in directory: {e}")
+         traceback.print_exc()
+         raise
 
    def merge_dfs(
       self, model_type: str, 
