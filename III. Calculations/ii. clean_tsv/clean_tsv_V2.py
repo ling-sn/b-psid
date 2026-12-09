@@ -178,7 +178,11 @@ class MergeData:
       try: 
          """
          PURPOSE:
-         Explicitly list all genes associated with transcripts at UNUAR site.
+         Add columns to filtered dataframe:
+            * List all genes associated with transcripts at UNUAR site.
+            * Identify MANE transcript for each gene.
+            * Determine if MANE transcript is in list of associated transcripts.
+         Afterwards, output as TSV.
          """
          ## Check if dataframe is empty
          if df.empty:
@@ -370,21 +374,16 @@ class FilterTSV:
       d. Overexpression (WT + Dox)      
       """
       for location in ["Cyto", "Nuc"]:
-         for model_type in ["Dox", "NoDox"]:
-            ## Obtain null distribution
-            # (i) Open up 7KO dataframe 
-            # (ii) Calculate ADs
-            knockout_df = self.calc_AD(all_merged[f"NoDox-7KO-{location}"])
-            top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
-            
-            # (i) Open up WT dataframe
-            # (ii) Calculate ADs
-            # (iii) Only keep AD >= 95th percentile from 7KO distribution
-            wt_df = self.calc_AD(all_merged["WT-" + location])
-            filtered_wt_df = wt_df[wt_df["ArcsineDiff"] >= top5_perc]
-            
-            ## After AD filtering, create final outputs
-            mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
+         ## Obtain 95th percentile from null distribution
+         knockout_df = self.calc_AD(all_merged[f"NoDox-7KO-{location}"])
+         top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
+         
+         ## Filter sites in WT dataframes
+         wt_df = self.calc_AD(all_merged["WT-" + location])
+         filtered_wt_df = wt_df[wt_df["ArcsineDiff"] >= top5_perc]
+         
+         ## After AD filtering, create final outputs
+         mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
       
 def main(email: str):
    """
