@@ -233,6 +233,11 @@ class MergeData:
       merge_type: str
    ):
       try:
+         ## If df_list is empty, return early
+         if not df_list:
+            return pd.DataFrame()
+         
+         ## Otherwise, iteratively merge dataframes
          merged = df_list[0]
          for df in df_list[1:]:
             if not df.empty:
@@ -243,7 +248,7 @@ class MergeData:
                   how = merge_type
                )
          return merged
-   
+      
       except Exception as e:
          print(f"Failed to merge files in directory: {e}")
          traceback.print_exc()
