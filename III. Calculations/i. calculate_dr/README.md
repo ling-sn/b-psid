@@ -23,13 +23,12 @@
   
    See example:
    ```
-   python3 write_slurm_dr.py --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 1:00:00 --mem 5000 --fa ~/umms-RNAlabDATA/Software/genome_indices/star_index_hg38/GCF_000001405.40_GRCh38.p14_genomic.fa --rep 1
+   python3 write_slurm_dr.py --email uniqname@umich.edu --slurm_acct cweidman99 --walltime 24:00:00 --mem 5000 --fa ~/umms-RNAlabDATA/Software/genome_indices/star_index_hg38/GCF_000001405.40_GRCh38.p14_genomic.fa --rep 1
    ```
    **Output:** 📄 `run_calculate_dr.sbatch`
 3. In Bash, run the following commands to obtain the output TSVs:
    ```
    conda activate B-PSID
-   find . -exec touch {} +
    sbatch run_calculate_dr.sbatch
    ```
    **Output:** 📁 `calculations`
