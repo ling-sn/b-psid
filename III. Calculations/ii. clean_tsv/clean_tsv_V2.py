@@ -256,12 +256,12 @@ class MergeData:
       ---
       EXAMPLE:
       The following files will be merged into one dataframe:
-         * KEH-Rep1-Dox-7KO-HTPUS7-Cyto-BS
-         * KEH-Rep1-Dox-7KO-HTPUS7-Cyto-NBS
-         * KEH-Rep2-Dox-7KO-HTPUS7-Cyto-BS
-         * KEH-Rep2-Dox-7KO-HTPUS7-Cyto-NBS
+         * Rep1-Dox-7KO-Cyto-BS
+         * Rep1-Dox-7KO-Cyto-NBS
+         * Rep2-Dox-7KO-Cyto-BS
+         * Rep2-Dox-7KO-Cyto-NBS
       The output will be:
-         * KEH-Dox-7KO-HTPUS7-Cyto
+         * Dox-7KO-Cyto
       """
       pattern = f"-{model_type}-.*"
       matches = [tsv for tsv in tsv_list if re.search(pattern, tsv.stem)]
@@ -399,34 +399,20 @@ def main(email: str):
             )
 
             ## Merge TSVs from subfolder
-            merged_bs_nbs = []
             selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
             for model_type in ["Dox", "NoDox"]:
+               # Merge replicates and BS/NBS together
                merged = mergedata.merge_dfs(
                   model_type, tsv_list, selected_colnames
                )
-               merged_bs_nbs.append(merged)
-            
-            ## Merge BS-NBS
-            """
-            EXAMPLE: 
-            WT-Cyto-BS + WT-Cyto-NBS -> WT-Cyto
-            """
-            df1 = merged_bs_nbs[0]
-            df2 = merged_bs_nbs[1]
-            
-            if not df1.empty and not df2.empty:
-               df_merged = pd.merge(df1, df2, on = selected_colnames, how = "outer")
-            elif df1.empty:
-               df_merged = df2
-            else:
-               df_merged = df1
-            
-            """
-            EXAMPLE:
-            subfolder.name = 7KO-Cyto
-            """
-            all_merged[subfolder.name] = df_merged
+               
+               # Add final merged dataframe to dictionary
+               """
+               EXAMPLE:
+               name = "Dox-7KO-Cyto"
+               """
+               name = f"{model_type}-{subfolder.name}"
+               all_merged[name] = merged
             
       filtertsv.filter_sites(all_merged, mergedata, email, final_dir)
 
