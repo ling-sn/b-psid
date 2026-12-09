@@ -353,23 +353,38 @@ class FilterTSV:
    ):
       """
       PURPOSE:
-      Obtain WT dataframes with filtered arcsine differences (ADs)
+      1. Treat NoDox PUS7KO dataset as null distribution and calculate
+         arcsine difference in proportions (test statistic) for each
+         UNUAR site.
+      2. Find 95th percentile cutoff in null distribution.
+      3. For each of the models listed below:
+         * Open up their WT dataframe.
+         * Calculate the test statistics.
+         * Filter for sites that exceed the null 95th percentile.
+         * Output a TSV.
+      ---
+      MODELS:
+      a. PUS7 knockout (PUS7KO)
+      b. Rescue (PUS7KO + Dox)
+      c. Wild-type (WT)
+      d. Overexpression (WT + Dox)      
       """
       for location in ["Cyto", "Nuc"]:
-         ## Only handle 7KO and WT data
-         # (i) Open up 7KO dataframe 
-         # (ii) Calculate ADs
-         knockout_df = self.calc_AD(all_merged["7KO-" + location])
-         top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
-         
-         # (i) Open up WT dataframe
-         # (ii) Calculate ADs
-         # (iii) Only keep AD >= 95th percentile from 7KO distribution
-         wt_df = self.calc_AD(all_merged["WT-" + location])
-         filtered_wt_df = wt_df[wt_df["ArcsineDiff"] >= top5_perc]
-         
-         ## After AD filtering, create final outputs
-         mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
+         for model_type in ["Dox", "NoDox"]:
+            ## Obtain null distribution
+            # (i) Open up 7KO dataframe 
+            # (ii) Calculate ADs
+            knockout_df = self.calc_AD(all_merged[f"NoDox-7KO-{location}"])
+            top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
+            
+            # (i) Open up WT dataframe
+            # (ii) Calculate ADs
+            # (iii) Only keep AD >= 95th percentile from 7KO distribution
+            wt_df = self.calc_AD(all_merged["WT-" + location])
+            filtered_wt_df = wt_df[wt_df["ArcsineDiff"] >= top5_perc]
+            
+            ## After AD filtering, create final outputs
+            mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
       
 def main(email: str):
    """
