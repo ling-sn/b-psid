@@ -276,7 +276,7 @@ class MergeData:
       
 class FilterTSV:
    def arcsin_transform(self, number: float):
-      return np.asin(np.sqrt(number))
+      return np.arcsin(np.sqrt(number))
    
    def calc_AD(self, df: pd.DataFrame):
       """
