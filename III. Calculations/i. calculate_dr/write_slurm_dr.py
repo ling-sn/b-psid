@@ -84,18 +84,22 @@ def main(
          f.write(template_start)
 
       try:
-         ## Obtain all subfolder names within 'realignments'
-         subfolders = [subf.stem for subf in start_dir.iterdir() if subf.is_dir()]
-
-         ## Append new tasks to SBATCH
-         with open(output, "a") as f:
-            for subf in subfolders:
-               task = f'\n"python3 calculate_dr.py --folder_name {subf} --fasta {fa} --rep_index {rep}"'
-               f.write(task)
+         for index, subfolder in enumerate(start_dir.iterdir()):
+            if subfolder.is_dir():
+               ## Append new tasks to SBATCH
+               folder = str(subfolder.stem)
+               with open(output, "a") as f:
+                  if index != 0:
+                     f.write("\n")
+                     
+                  task = (
+                     f'"python3 calculate_dr.py --folder_name {folder} --fasta {fa} --rep_index {rep}"'
+                  )
+                  f.write(task)
          
          ## Once all tasks have been added, finish up SBATCH template
          with open(output, "a") as f:
-               f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
+            f.write("\n)\neval ${tasks[$SLURM_ARRAY_TASK_ID]}")
       except Exception as e:
          print("Failed to create SBATCH file: {e}")
          traceback.print_exc()
