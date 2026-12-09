@@ -467,6 +467,6 @@ if __name__ == "__main__":
    )
    args = parser.parse_args()
 
-   print("Calculating deletion rates...")
+   print(f"Calculating deletion rates for {args.folder_name}...")
    main(args.folder_name, args.fasta, args.rep_index)
    print("Process finished.")
