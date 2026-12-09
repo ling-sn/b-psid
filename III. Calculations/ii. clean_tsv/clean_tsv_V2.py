@@ -396,7 +396,7 @@ class FilterTSV:
          ## Filter dataframes and output TSV
          # (b) Rescue, (c) Wild-type, (d) Overexpression
          for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
-            output_name = str(model_type + location)
+            output_name = f"{model_type}-{location}"
             filtered_df = self.filter_model(model_type, location, all_merged, top5_perc)
             mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       
