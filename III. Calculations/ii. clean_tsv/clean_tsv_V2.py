@@ -171,7 +171,7 @@ class SearchDB:
 class MergeData:   
    def clean_tsv(
       self, df: pd.DataFrame, 
-      location: str, 
+      output_name: str,
       email: str,
       final_dir: Path
    ):
@@ -186,7 +186,7 @@ class MergeData:
          """
          ## Check if dataframe is empty
          if df.empty:
-            print(f"No sites passed filtering for {location}.")
+            print(f"No sites passed filtering for {output_name}.")
             return
          
          ## Initialize class
@@ -220,8 +220,7 @@ class MergeData:
          df.insert(2, "SiteInMANE", df.pop("SiteInMANE"))
          
          ## Save merged dataframe as TSV
-         merged_dir = final_dir/f"{location}.tsv"
-         df.to_csv(merged_dir, sep = "\t", index = False)
+         df.to_csv(final_dir/f"{output_name}.tsv", sep = "\t", index = False)
          
       except Exception as e:
          print(f"Failed to conduct NCBI lookup: {e}")
@@ -349,6 +348,19 @@ class FilterTSV:
       )
       return df
    
+   def filter_wt(
+      self, model_type: str, 
+      location: str, 
+      all_merged: dict,
+      top5_perc: float
+   ):
+      """
+      PURPOSE:
+      Filter WT dataframe.
+      """
+      wt_df = self.calc_AD(all_merged[f"{model_type}-{location}"])
+      return wt_df[wt_df["ArcsineDiff"] >= top5_perc]
+   
    def filter_sites(
       self, all_merged: dict, 
       mergedata: MergeData,
@@ -361,29 +373,32 @@ class FilterTSV:
          arcsine difference in proportions (test statistic) for each
          UNUAR site.
       2. Find 95th percentile cutoff in null distribution.
-      3. For each of the models listed below:
-         * Open up their WT dataframe.
+      3. For each of the models listed below (b-d):
+         * Open up their corresponding dataframe.
          * Calculate the test statistics.
          * Filter for sites that exceed the null 95th percentile.
-         * Output a TSV.
+         * Output TSV.
       ---
       MODELS:
-      a. PUS7 knockout (PUS7KO)
+      a. PUS7 knockout (PUS7KO) -> null
       b. Rescue (PUS7KO + Dox)
       c. Wild-type (WT)
       d. Overexpression (WT + Dox)      
       """
       for location in ["Cyto", "Nuc"]:
          ## Obtain 95th percentile from null distribution
-         knockout_df = self.calc_AD(all_merged[f"NoDox-7KO-{location}"])
+         # (a) PUS7 knockout
+         null_name = f"NoDox-7KO-{location}"
+         knockout_df = self.calc_AD(all_merged[null_name])
          top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
+         knockout_df.to_csv(final_dir/null_name, sep = "\t", index = False)
          
-         ## Filter sites in WT dataframes
-         wt_df = self.calc_AD(all_merged["WT-" + location])
-         filtered_wt_df = wt_df[wt_df["ArcsineDiff"] >= top5_perc]
-         
-         ## After AD filtering, create final outputs
-         mergedata.clean_tsv(filtered_wt_df, location, email, final_dir)
+         ## Filter dataframes and output TSV
+         # (b) Rescue, (c) Wild-type, (d) Overexpression
+         for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
+            output_name = str(model_type + location)
+            filtered_wt_df = self.filter_wt(model_type, location, all_merged, top5_perc)
+            mergedata.clean_tsv(filtered_wt_df, output_name, email, final_dir)
       
 def main(email: str):
    """
