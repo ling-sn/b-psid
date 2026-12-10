@@ -461,6 +461,7 @@ class FilterTSV:
       """
       PURPOSE:
       Add columns needed for Fisher's Exact Test to dataframe.
+      Additionally, filter out rows where pooled BS or NBS reads < 20.
       ---
       T counts (for fwd UNUAR sites)
          * Pooled BS T counts
@@ -474,7 +475,7 @@ class FilterTSV:
       """
       ## Obtain column names
       # Example: all_cols["bs_deletions_cols"] = ["Rep1_Deletions_BS", "Rep2_Deletions_BS"]
-      all_cols = self.obtain_all_cols(df, ["Deletions", "A", "T"])
+      all_cols = self.obtain_all_cols(df, ["Deletions", "A", "T", "TotalCoverage"])
       
       ## Pool counts from replicates
       # (i) T counts
@@ -486,6 +487,12 @@ class FilterTSV:
       # (iii) Deletion counts
       df["all_bs_deletions"] = df[all_cols["bs_deletions_cols"]].sum(axis = 1)
       df["all_nbs_deletions"] = df[all_cols["nbs_deletions_cols"]].sum(axis = 1)
+      
+      ## Filter out rows where TotalCoverage < 20
+      df["all_bs_reads"] = df[all_cols["bs_totalcoverage_cols"]].sum(axis = 1)
+      df["all_nbs_reads"] = df[all_cols["nbs_totalcoverage_cols"]].sum(axis = 1)
+      condition = (df["all_bs_reads"] >= 20) & (df["all_nbs_reads"] >= 20)
+      df.drop(df[~condition], inplace = True)
       
       return df
    
@@ -510,7 +517,9 @@ class FilterTSV:
             fisher_cols[0] = "all_bs_a"    # BS
             fisher_cols[2] = "all_nbs_a"   # NBS
          
-         ## Create copy of df and filter out NA values in fisher_cols
+         ## Create copy of df
+         # (i) Filter out NA values in fisher_cols
+         # (ii) Ensure fisher_cols 
          df_copy = df.dropna(subset = fisher_cols)
          
          ## Reshape columns into 2x2 tables, then calculate p-values
