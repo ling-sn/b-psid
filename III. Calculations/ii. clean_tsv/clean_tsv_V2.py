@@ -425,7 +425,7 @@ class FilterTSV:
                filtered_df = self.filter_sites(model_type, location, all_merged, top5_perc)
                mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       except Exception as e:
-         print(f"Failed to filter UNUAR sites with PUS7KO cutoff: {e}")
+         print(f"Failed to filter UNUAR sites: {e}")
          traceback.print_exc()
          raise
       
