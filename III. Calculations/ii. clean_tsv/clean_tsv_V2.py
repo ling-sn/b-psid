@@ -475,7 +475,10 @@ def main(email: str):
                name = f"{model_type}-{subfolder.name}"
                all_merged[name] = merged
             
+      ## Find modified sites
+      # (a) Filter by PUS7KO cutoff
       filtertsv.filter_by_null_cutoff(all_merged, mergedata, email, final_dir)
+      # (b) Run Fisher's Exact Test
 
    except Exception as e:
       print(f"Failed to create merged .tsv file: {e}")
