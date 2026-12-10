@@ -535,6 +535,7 @@ class FilterTSV:
       
    def filter_by_fisher(
       self, all_merged: dict,
+      selected_colnames: list[str],
       mergedata: MergeData,
       email: str,
       final_dir: Path 
@@ -557,10 +558,10 @@ class FilterTSV:
                
                if model_type == "NoDox-7KO":
                   # Filter by p-value
-                  filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+                  knockout_df = df_pval[df_pval["Pvalue"] <= ALPHA]
                   
                   # Do not obtain genes or MANE transcripts for null distribution
-                  filtered_df.to_csv(
+                  knockout_df.to_csv(
                      final_dir/f"{location}/{output_name}.tsv", 
                      sep = "\t", 
                      index = False
@@ -571,8 +572,16 @@ class FilterTSV:
                   # Filter by p-value
                   filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
                   
-                  # Filter out significant sites from NoDox-7KO
-                  pass
+                  # Filter out sites that were significant in null (NoDox-7KO)
+                  knockout_df = pd.read_csv(
+                     final_dir/f"{location}/NoDox-7KO-{location}.tsv", 
+                     sep = "\t"
+                  )
+                  filtered_df = pd.merge(
+                     filtered_df, knockout_df,
+                     on = selected_colnames,
+                     how = "left_anti"
+                  )
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
@@ -606,8 +615,11 @@ def main(method: str, email: str):
       nuc_dir = final_dir/"Nuc"
       for dirname in [final_dir, cyto_dir, nuc_dir]:
          dirname.mkdir(exist_ok = True, parents = True)
-
+   
+      ## Merge dataframes
       all_merged = {}
+      selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
+      
       for subfolder in start_dir.iterdir():
          if subfolder.is_dir():
             ## Collect paths of TSV files and put in list
@@ -618,7 +630,6 @@ def main(method: str, email: str):
             )
 
             ## Merge TSVs from subfolder
-            selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
             for model_type in ["Dox", "NoDox"]:
                # Merge replicates and BS/NBS together
                merged = mergedata.merge_dfs(
@@ -636,11 +647,15 @@ def main(method: str, email: str):
       ## Find modified sites
       if method == "cutoff":
          # (a) Filter by 95th percentile from null (PUS7KO) distribution
-         filtertsv.filter_by_null_cutoff(all_merged, mergedata, email, final_dir)
+         filtertsv.filter_by_null_cutoff(
+            all_merged, mergedata, email, final_dir
+         )
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
-         filtertsv.filter_by_fisher(all_merged, mergedata, email, final_dir)
+         filtertsv.filter_by_fisher(
+            all_merged, selected_colnames, mergedata, email, final_dir
+         )
 
    except Exception as e:
       print(f"Failed to filter for modified sites in TSVs: {e}")
