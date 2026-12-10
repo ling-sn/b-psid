@@ -429,10 +429,18 @@ class FilterTSV:
          traceback.print_exc()
          raise
       
-def main(email: str):
+   def filter_by_pval(
+      self, all_merged: dict,
+      mergedata: MergeData,
+      email: str,
+      final_dir: Path 
+   ):
+      pass
+      
+def main(method: str, email: str):
    """
    PURPOSE:
-   Filters .tsv files in grouped folders
+   Filters TSV files in subfolders.
    """
    current_path = Path.cwd()
    start_dir = current_path/"calculations"
@@ -476,9 +484,13 @@ def main(email: str):
                all_merged[name] = merged
             
       ## Find modified sites
-      # (a) Filter by PUS7KO cutoff
-      filtertsv.filter_by_null_cutoff(all_merged, mergedata, email, final_dir)
-      # (b) Run Fisher's Exact Test
+      if method == "cutoff":
+         # (a) Filter by 95th percentile from null (PUS7KO) distribution
+         filtertsv.filter_by_null_cutoff(all_merged, mergedata, email, final_dir)
+         
+      elif method == "fisher":
+         # (b) Run Fisher's Exact Test
+         pass
 
    except Exception as e:
       print(f"Failed to create merged .tsv file: {e}")
@@ -487,7 +499,21 @@ def main(email: str):
     
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
-      description = "Merges and cleans dataframes from deletion rate calculation."
+      description = (
+         "Filters dataframes with (i) PUS7KO 95th percentile or "
+         "(ii) Fisher's Exact Test to identify modified sites."
+      )
+   )
+   parser.add_argument(
+      "--method", 
+      choices = ["cutoff", "fisher"], 
+      default = "cutoff",
+      help = (
+         "Specify statistical method for filtering sites: "
+         "(i) cutoff = Filter sites by 95th percentile from null distribution; "
+         "(ii) fisher = Filter by p-values from Fisher's Exact Test. "
+         "Default is cutoff."
+      )
    )
    parser.add_argument(
       "--email", 
@@ -495,6 +521,6 @@ if __name__ == "__main__":
    )
    args = parser.parse_args()
    
-   print("Cleaning .tsv files...")
-   main(args.email)
+   print("Cleaning TSV files...")
+   main(args.method, args.email)
    print("Process finished.")
