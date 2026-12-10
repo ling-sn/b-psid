@@ -637,7 +637,7 @@ def main(method: str, email: str):
          filtertsv.filter_by_fisher(all_merged, mergedata, email, final_dir)
 
    except Exception as e:
-      print(f"Failed to create merged .tsv file: {e}")
+      print(f"Failed to filter for modified sites in TSVs: {e}")
       traceback.print_exc()
       raise
     
