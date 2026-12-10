@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=CLEAN
-#SBATCH --mail-user=YOUR_UNIQNAME@umich.edu
+#SBATCH --mail-user=uniqname@umich.edu
 #SBATCH --mail-type=BEGIN,END,FAIL
 #SBATCH --output=CLEAN_%u_%A_%a.out
 #SBATCH --account=cweidman99
@@ -32,6 +32,6 @@ eval "$(conda shell.bash hook)"
 conda activate ~/miniconda3/envs/B-PSID
 
 declare -a tasks=(
-"python3 clean_tsv.py --email YOUR_UNIQNAME@umich.edu"
+"python3 clean_tsv.py --method cutoff --email uniqname@umich.edu"
 )
 eval ${tasks[$SLURM_ARRAY_TASK_ID]}
