@@ -393,6 +393,7 @@ class FilterTSV:
    ):
       """
       PURPOSE:
+      Filter UNUAR sites by 95th percentile from null (PUS7KO) distribution.
       1. Treat NoDox PUS7KO dataset as null distribution and calculate
          arcsine difference in proportions (test statistic) for each
          UNUAR site.
@@ -416,7 +417,11 @@ class FilterTSV:
             null_name = f"NoDox-7KO-{location}"
             knockout_df = self.calc_AD(all_merged[null_name])
             top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
-            knockout_df.to_csv(final_dir/f"{null_name}.tsv", sep = "\t", index = False)
+            knockout_df.to_csv(
+               final_dir/f"{null_name}.tsv", 
+               sep = "\t", 
+               index = False
+            )
             
             ## Filter dataframes and output TSV
             # (b) Rescue, (c) Wild-type, (d) Overexpression
@@ -424,18 +429,33 @@ class FilterTSV:
                output_name = f"{location}/{model_type}-{location}"
                filtered_df = self.apply_cutoff(model_type, location, all_merged, top5_perc)
                mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
+               
       except Exception as e:
          print(f"Failed to filter UNUAR sites by PUS7KO cutoff: {e}")
          traceback.print_exc()
          raise
       
-   def filter_by_pval(
+   def filter_by_fisher(
       self, all_merged: dict,
       mergedata: MergeData,
       email: str,
       final_dir: Path 
    ):
-      pass
+      """
+      PURPOSE:
+      Filter UNUAR sites by p-value.
+      1. Run Fisher's Exact Test to compare proportion of BS/NBS 
+         deletions for each site.
+      2. 
+      """
+      try:
+         for location in ["Cyto", "Nuc"]:
+            pass
+         
+      except Exception as e:
+         print(f"Failed to filter UNUAR sites by Fisher's Exact Test: {e}")
+         traceback.print_exc()
+         raise
       
 def main(method: str, email: str):
    """
@@ -490,7 +510,7 @@ def main(method: str, email: str):
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
-         pass
+         filtertsv.filter_by_fisher(all_merged, mergedata, email, final_dir)
 
    except Exception as e:
       print(f"Failed to create merged .tsv file: {e}")
