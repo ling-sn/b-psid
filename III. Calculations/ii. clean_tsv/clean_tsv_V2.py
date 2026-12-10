@@ -694,7 +694,8 @@ if __name__ == "__main__":
       help = (
          "Specify statistical method for filtering sites: "
          "(i) cutoff = Filter sites by 95th percentile from null distribution; "
-         "(ii) fisher = Filter by p-values from Fisher's Exact Test. "
+         "(ii) fisher = Filter by p-values from Fisher's Exact Test; "
+         "(iii) both = Run both methods. "
          "Default is both."
       )
    )
