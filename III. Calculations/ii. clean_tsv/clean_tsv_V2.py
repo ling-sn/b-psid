@@ -372,7 +372,7 @@ class FilterTSV:
       )
       return df
    
-   def filter_model(
+   def filter_sites(
       self, model_type: str, 
       location: str, 
       all_merged: dict,
@@ -380,12 +380,12 @@ class FilterTSV:
    ):
       """
       PURPOSE:
-      Filter WT dataframe.
+      Filter rescue, wild-type, OR overexpression data.
       """
-      wt_df = self.calc_AD(all_merged[f"{model_type}-{location}"])
-      return wt_df[wt_df["ArcsineDiff"] >= top5_perc]
+      df = self.calc_AD(all_merged[f"{model_type}-{location}"])
+      return df[df["ArcsineDiff"] >= top5_perc]
    
-   def filter_sites(
+   def find_modified_sites(
       self, all_merged: dict, 
       mergedata: MergeData,
       email: str,
@@ -422,7 +422,7 @@ class FilterTSV:
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
-               filtered_df = self.filter_model(model_type, location, all_merged, top5_perc)
+               filtered_df = self.filter_sites(model_type, location, all_merged, top5_perc)
                mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       except Exception as e:
          print(f"Failed to filter UNUAR sites with PUS7KO cutoff: {e}")
@@ -472,7 +472,7 @@ def main(email: str):
                name = f"{model_type}-{subfolder.name}"
                all_merged[name] = merged
             
-      filtertsv.filter_sites(all_merged, mergedata, email, final_dir)
+      filtertsv.find_modified_sites(all_merged, mergedata, email, final_dir)
 
    except Exception as e:
       print(f"Failed to create merged .tsv file: {e}")
