@@ -54,64 +54,70 @@ class SearchDB:
       Obtain all MANE transcripts given a list of genes.
          * MANE = Transcript that is most representative of a certain gene
       """
-      ## Provide identity to access Entrez
-      Entrez.email = email
-      
-      ## Iterate through each gene to obtain all associated MANE transcripts
-      all_genes = genes_str.split(", ")
-      all_combos = {} # Create dictionary for gene + MANE transcript pairs
-      for gene_name in all_genes:
-         """
-         PART I:
-         Query the database
-            EXAMPLE:
-            Homo sapiens[organism] AND PRPF4[gene] AND MANE_select[keyword]
-               * Homo sapiens[organism] = Restrict to transcripts found in humans
-               * PRPF4[gene] = Specify name of gene
-               * MANE_select[keyword] = Return only the MANE transcript
-         """
-         query = (
-            f"Homo sapiens[organism] AND {gene_name}[gene] AND MANE_select[keyword]"
-         )
-
-         """
-         PART II:
-         Obtain transcript ID number
-            * If it exists, MANE will only return one transcript.
-         """
-         with Entrez.esearch(
-            db = "nucleotide",
-            term = query
-         ) as handle:
-            record = Entrez.read(handle)
-
-         ## Handle case where MANE transcript may not exist
-         if record["IdList"]:
-            transcript_id = record["IdList"][0]
-         else:
-            all_combos[gene_name] = None
-            continue
-
-         """
-         PART III:
-         Obtain MANE transcript from ID number
-            * summary[0] = There is only one item (dict) in the list
-            * ["AccessionVersion"] = Key in dict corresponding to MANE transcript
-         """
-         with Entrez.esummary(
-            db = "nucleotide",
-            id = transcript_id
-         ) as handle:
-            summary = Entrez.read(handle)
-         mane_transcript = summary[0]["AccessionVersion"]
-         all_combos[gene_name] = mane_transcript
+      try:
+         ## Provide identity to access Entrez
+         Entrez.email = email
          
-      """
-      PART IV:
-      Obtain dictionary enclosed in a list
-         * Example: {"RB1": "NM_000321.3", "LPAR6": "NM_001162498.3"}
-      """
-      return [all_combos]
+         ## Iterate through each gene to obtain all associated MANE transcripts
+         all_genes = genes_str.split(", ")
+         all_combos = {} # Create dictionary for gene + MANE transcript pairs
+         for gene_name in all_genes:
+            """
+            PART I:
+            Query the database
+               EXAMPLE:
+               Homo sapiens[organism] AND PRPF4[gene] AND MANE_select[keyword]
+                  * Homo sapiens[organism] = Restrict to transcripts found in humans
+                  * PRPF4[gene] = Specify name of gene
+                  * MANE_select[keyword] = Return only the MANE transcript
+            """
+            query = (
+               f"Homo sapiens[organism] AND {gene_name}[gene] AND MANE_select[keyword]"
+            )
+
+            """
+            PART II:
+            Obtain transcript ID number
+               * If it exists, MANE will only return one transcript.
+            """
+            with Entrez.esearch(
+               db = "nucleotide",
+               term = query
+            ) as handle:
+               record = Entrez.read(handle)
+
+            ## Handle case where MANE transcript may not exist
+            if record["IdList"]:
+               transcript_id = record["IdList"][0]
+            else:
+               all_combos[gene_name] = None
+               continue
+
+            """
+            PART III:
+            Obtain MANE transcript from ID number
+               * summary[0] = There is only one item (dict) in the list
+               * ["AccessionVersion"] = Key in dict corresponding to MANE transcript
+            """
+            with Entrez.esummary(
+               db = "nucleotide",
+               id = transcript_id
+            ) as handle:
+               summary = Entrez.read(handle)
+            mane_transcript = summary[0]["AccessionVersion"]
+            all_combos[gene_name] = mane_transcript
+            
+         """
+         PART IV:
+         Obtain dictionary enclosed in a list
+            * Example: {"RB1": "NM_000321.3", "LPAR6": "NM_001162498.3"}
+         """
+         return [all_combos]
+      
+      except Exception as e:
+         print(f"Failed to obtain MANE transcripts: {e}")
+         traceback.print_exc()
+         raise
    
    def obtain_all_genes(
       self, email: str, 
@@ -122,51 +128,57 @@ class SearchDB:
       Use list of transcripts associated with the UNUAR site to find
       all associated genes.
       """
-      ## Provide identity to access Entrez
-      Entrez.email = email
-      
-      ## Iterate through each transcript to obtain all associated genes
-      all_transcripts = transcripts_str.split(", ")
-      all_genes = []
-      for transcript in all_transcripts:
-         """
-         I. Obtain nucleotide ID
-         """
-         with Entrez.esearch(
-            db = "nucleotide", term = transcript
-         ) as handle:
-            nucleotide_record = Entrez.read(handle)
-            nucleotide_id = nucleotide_record["IdList"][0]
-
-         """
-         II. Obtain gene ID
-            * gene_record[0]: gene_record is a list with one item
-            * LinkSetDb[0]: LinkSetDb is a list with one item
-            * ["Link"][0]["Id"]: Within the Link dict, select the value for Id
-         """
-         with Entrez.elink(
-            dbfrom = "nucleotide", db = "gene", id = nucleotide_id
-         ) as handle:
-            gene_record = Entrez.read(handle)
-            gene_id = gene_record[0]["LinkSetDb"][0]["Link"][0]["Id"]
-            
-         """
-         III. Query the database
-            * gene_summary["DocumentSummarySet"]: Select DocumentSummarySet key from dict
-            * ["DocumentSummary"][0]: DocumentSummary key returns a list with one item
-            * ["Name"]: Obtain gene name
-         """
-         with Entrez.esummary(
-            db = "gene", id = gene_id
-         ) as handle:
-            gene_summary = Entrez.read(handle)
-            gene_name = gene_summary["DocumentSummarySet"]["DocumentSummary"][0]["Name"]
-
-         if not gene_name in all_genes:
-            all_genes.append(gene_name)
+      try:
+         ## Provide identity to access Entrez
+         Entrez.email = email
          
-      combined_genes = ", ".join(all_genes)
-      return combined_genes
+         ## Iterate through each transcript to obtain all associated genes
+         all_transcripts = transcripts_str.split(", ")
+         all_genes = []
+         for transcript in all_transcripts:
+            """
+            I. Obtain nucleotide ID
+            """
+            with Entrez.esearch(
+               db = "nucleotide", term = transcript
+            ) as handle:
+               nucleotide_record = Entrez.read(handle)
+               nucleotide_id = nucleotide_record["IdList"][0]
+
+            """
+            II. Obtain gene ID
+               * gene_record[0]: gene_record is a list with one item
+               * LinkSetDb[0]: LinkSetDb is a list with one item
+               * ["Link"][0]["Id"]: Within the Link dict, select the value for Id
+            """
+            with Entrez.elink(
+               dbfrom = "nucleotide", db = "gene", id = nucleotide_id
+            ) as handle:
+               gene_record = Entrez.read(handle)
+               gene_id = gene_record[0]["LinkSetDb"][0]["Link"][0]["Id"]
+               
+            """
+            III. Query the database
+               * gene_summary["DocumentSummarySet"]: Select DocumentSummarySet key from dict
+               * ["DocumentSummary"][0]: DocumentSummary key returns a list with one item
+               * ["Name"]: Obtain gene name
+            """
+            with Entrez.esummary(
+               db = "gene", id = gene_id
+            ) as handle:
+               gene_summary = Entrez.read(handle)
+               gene_name = gene_summary["DocumentSummarySet"]["DocumentSummary"][0]["Name"]
+
+            if not gene_name in all_genes:
+               all_genes.append(gene_name)
+            
+         combined_genes = ", ".join(all_genes)
+         return combined_genes
+      
+      except Exception as e:
+         print(f"Failed to obtain genes: {e}")
+         traceback.print_exc()
+         raise
 
 class MergeData:   
    def clean_tsv(
@@ -397,20 +409,25 @@ class FilterTSV:
       c. Wild-type (WT)
       d. Overexpression (WT + Dox)      
       """
-      for location in ["Cyto", "Nuc"]:
-         ## Obtain 95th percentile from null distribution
-         # (a) PUS7 knockout
-         null_name = f"NoDox-7KO-{location}"
-         knockout_df = self.calc_AD(all_merged[null_name])
-         top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
-         knockout_df.to_csv(final_dir/f"{null_name}.tsv", sep = "\t", index = False)
-         
-         ## Filter dataframes and output TSV
-         # (b) Rescue, (c) Wild-type, (d) Overexpression
-         for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
-            output_name = f"{model_type}-{location}"
-            filtered_df = self.filter_model(model_type, location, all_merged, top5_perc)
-            mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
+      try:
+         for location in ["Cyto", "Nuc"]:
+            ## Obtain 95th percentile from null distribution
+            # (a) PUS7 knockout
+            null_name = f"NoDox-7KO-{location}"
+            knockout_df = self.calc_AD(all_merged[null_name])
+            top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
+            knockout_df.to_csv(final_dir/f"{null_name}.tsv", sep = "\t", index = False)
+            
+            ## Filter dataframes and output TSV
+            # (b) Rescue, (c) Wild-type, (d) Overexpression
+            for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
+               output_name = f"{model_type}-{location}"
+               filtered_df = self.filter_model(model_type, location, all_merged, top5_perc)
+               mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
+      except Exception as e:
+         print(f"Failed to filter UNUAR sites with PUS7KO cutoff: {e}")
+         traceback.print_exc()
+         raise
       
 def main(email: str):
    """
