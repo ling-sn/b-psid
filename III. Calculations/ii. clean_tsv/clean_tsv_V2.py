@@ -577,6 +577,8 @@ class FilterTSV:
                else:
                   # Filter by p-value
                   filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+                  print(f"Dataframe: {model_type}")
+                  print(f"Rows after p-value filtering: {len(filtered_df)}")
                   
                   # Filter out sites that were significant in null (NoDox-7KO)
                   knockout_df = pd.read_csv(
@@ -584,10 +586,11 @@ class FilterTSV:
                      sep = "\t"
                   )
                   filtered_df = pd.merge(
-                     filtered_df, knockout_df,
+                     filtered_df, knockout_df[selected_colnames],
                      on = selected_colnames,
                      how = "left_anti"
                   )
+                  print(f"Rows after left anti-join: {len(filtered_df)}\n")
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
