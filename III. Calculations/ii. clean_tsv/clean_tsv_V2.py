@@ -401,7 +401,7 @@ class FilterTSV:
    
    def filter_by_null_cutoff(
       self, all_merged: dict, 
-      mergedata: MergeData,
+      method: str,
       email: str,
       final_dir: Path
    ):
@@ -425,6 +425,9 @@ class FilterTSV:
       d. Overexpression (WT + Dox)      
       """
       try:
+         ## Initialize class
+         mergedata = MergeData()
+         
          for location in ["Cyto", "Nuc"]:
             ## Obtain 95th percentile from null distribution
             # (a) PUS7 knockout
@@ -432,7 +435,7 @@ class FilterTSV:
             knockout_df = self.calc_AD(all_merged[null_name])
             top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
             knockout_df.to_csv(
-               final_dir/f"{location}/{null_name}.tsv", 
+               final_dir/f"{method}/{location}/{null_name}_cutoff.tsv", 
                sep = "\t", 
                index = False
             )
@@ -440,11 +443,11 @@ class FilterTSV:
             ## Filter dataframes and output TSV
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
-               output_name = f"{model_type}-{location}"
+               output_name = f"{model_type}-{location}_cutoff"
                filtered_df = self.apply_cutoff(output_name, all_merged, top5_perc)
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{location}/{output_name}", 
+                  f"{method}/{location}/{output_name}", 
                   email, 
                   final_dir
                )
@@ -536,7 +539,7 @@ class FilterTSV:
    def filter_by_fisher(
       self, all_merged: dict,
       selected_colnames: list[str],
-      mergedata: MergeData,
+      method: str,
       email: str,
       final_dir: Path 
    ):
@@ -550,9 +553,12 @@ class FilterTSV:
       3. Run Fisher's Exact test to obtain p-values, and filter for p <= 0.0001.
       """
       try:
+         ## Initialize class
+         mergedata = MergeData()
+         
          for location in ["Cyto", "Nuc"]:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
-               output_name = f"{model_type}-{location}"
+               output_name = f"{model_type}-{location}_fisher"
                df_pval = self.calc_pval(all_merged, output_name)
                ALPHA = 0.0001
                
@@ -562,7 +568,7 @@ class FilterTSV:
                   
                   # Do not obtain genes or MANE transcripts for null distribution
                   knockout_df.to_csv(
-                     final_dir/f"{location}/{output_name}.tsv", 
+                     final_dir/f"{method}/{location}/{output_name}.tsv", 
                      sep = "\t", 
                      index = False
                   )
@@ -574,7 +580,7 @@ class FilterTSV:
                   
                   # Filter out sites that were significant in null (NoDox-7KO)
                   knockout_df = pd.read_csv(
-                     final_dir/f"{location}/NoDox-7KO-{location}.tsv", 
+                     final_dir/f"{method}/{location}/NoDox-7KO-{location}.tsv", 
                      sep = "\t"
                   )
                   filtered_df = pd.merge(
@@ -586,7 +592,7 @@ class FilterTSV:
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{location}/{output_name}", 
+                  f"{method}/{location}/{output_name}", 
                   email, 
                   final_dir
                )
@@ -611,8 +617,8 @@ def main(method: str, email: str):
    try: 
       ## Create output folder directories
       final_dir = current_path/"final_outputs"
-      cyto_dir = final_dir/"Cyto"
-      nuc_dir = final_dir/"Nuc"
+      cyto_dir = final_dir/f"{method}/Cyto"
+      nuc_dir = final_dir/f"{method}/Nuc"
       for dirname in [final_dir, cyto_dir, nuc_dir]:
          dirname.mkdir(exist_ok = True, parents = True)
    
@@ -648,13 +654,22 @@ def main(method: str, email: str):
       if method == "cutoff":
          # (a) Filter by 95th percentile from null (PUS7KO) distribution
          filtertsv.filter_by_null_cutoff(
-            all_merged, mergedata, email, final_dir
+            all_merged, email, final_dir
          )
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
          filtertsv.filter_by_fisher(
-            all_merged, selected_colnames, mergedata, email, final_dir
+            all_merged, selected_colnames, email, final_dir
+         )
+         
+      elif method == "both":
+         # (c) Run both
+         filtertsv.filter_by_null_cutoff(
+            all_merged, method, email, final_dir
+         )
+         filtertsv.filter_by_fisher(
+            all_merged, selected_colnames, method, email, final_dir
          )
 
    except Exception as e:
@@ -671,8 +686,8 @@ if __name__ == "__main__":
    )
    parser.add_argument(
       "--method", 
-      choices = ["cutoff", "fisher"], 
-      default = "cutoff",
+      choices = ["both", "cutoff", "fisher"], 
+      default = "both",
       help = (
          "Specify statistical method for filtering sites: "
          "(i) cutoff = Filter sites by 95th percentile from null distribution; "
