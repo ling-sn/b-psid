@@ -460,8 +460,8 @@ class FilterTSV:
    def get_pooled_rep_cols(self, df: pd.DataFrame):
       """
       PURPOSE:
-      Add columns needed for Fisher's Exact Test to dataframe.
-      Additionally, filter out rows where pooled BS or NBS reads < 20.
+      * Add columns needed for Fisher's Exact Test to dataframe.
+      * Filter out rows where pooled BS or NBS reads are <20.
       ---
       T counts (for fwd UNUAR sites)
          * Pooled BS T counts
@@ -516,13 +516,11 @@ class FilterTSV:
             fisher_cols[0] = "all_bs_a"    # BS
             fisher_cols[2] = "all_nbs_a"   # NBS
          
-         ## Create copy of df
-         # (i) Filter out NA values in fisher_cols
-         # (ii) Ensure fisher_cols 
+         ## Create copy of df and Filter out NA values in fisher_cols
          df_copy = df.dropna(subset = fisher_cols)
          
          ## Reshape columns into 2x2 tables, then calculate p-values
-         array = df_copy[fisher_cols].values.reshape(-1, 2, 2) 
+         array = df_copy[fisher_cols].to_numpy(dtype = int).reshape(-1, 2, 2) 
          pvals = [
             fisher_exact(table, alternative = "less")[1] 
             for table in array
@@ -543,9 +541,11 @@ class FilterTSV:
       """
       PURPOSE:
       Filter UNUAR sites by p-value.
-      1. Run Fisher's Exact Test to compare proportion of BS/NBS 
-         deletions for each site.
-      2. 
+      1. Filter out sites with <20 BS and NBS reads pooled across all replicates. 
+      2. Set-up 2x2 table of pooled deletion and T/A counts for each UNUAR site.
+         * For sites on fwd strand, use T counts.
+         * For sites on rev strand, use A counts.
+      3. Run Fisher's Exact test to obtain p-values, and filter for p <= 0.001.
       """
       try:
          for location in ["Cyto", "Nuc"]:
