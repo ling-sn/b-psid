@@ -2,7 +2,7 @@
 @author: ling-sn
 Last updated: December 2026
 Use B-PSID conda environment
-MAIN CHANGE: Add user toggle for filtering by arcsine differenc or Fisher's Exact Test
+MAIN CHANGE: Add user toggle for filtering by arcsine difference or Fisher's Exact Test
 """
 from pathlib import Path
 import traceback
@@ -695,7 +695,7 @@ if __name__ == "__main__":
          "Specify statistical method for filtering sites: "
          "(i) cutoff = Filter sites by 95th percentile from null distribution; "
          "(ii) fisher = Filter by p-values from Fisher's Exact Test. "
-         "Default is cutoff."
+         "Default is both."
       )
    )
    parser.add_argument(
