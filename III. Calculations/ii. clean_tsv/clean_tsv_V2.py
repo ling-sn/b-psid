@@ -385,7 +385,7 @@ class FilterTSV:
       df = self.calc_AD(all_merged[f"{model_type}-{location}"])
       return df[df["ArcsineDiff"] >= top5_perc]
    
-   def find_modified_sites(
+   def filter_by_null_cutoff(
       self, all_merged: dict, 
       mergedata: MergeData,
       email: str,
@@ -425,7 +425,7 @@ class FilterTSV:
                filtered_df = self.apply_cutoff(model_type, location, all_merged, top5_perc)
                mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       except Exception as e:
-         print(f"Failed to filter UNUAR sites: {e}")
+         print(f"Failed to filter UNUAR sites by PUS7KO cutoff: {e}")
          traceback.print_exc()
          raise
       
@@ -475,7 +475,7 @@ def main(email: str):
                name = f"{model_type}-{subfolder.name}"
                all_merged[name] = merged
             
-      filtertsv.find_modified_sites(all_merged, mergedata, email, final_dir)
+      filtertsv.filter_by_null_cutoff(all_merged, mergedata, email, final_dir)
 
    except Exception as e:
       print(f"Failed to create merged .tsv file: {e}")
