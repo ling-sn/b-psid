@@ -493,6 +493,7 @@ class FilterTSV:
       df["all_nbs_reads"] = df[all_cols["nbs_totalcoverage_cols"]].sum(axis = 1)
       condition = (df["all_bs_reads"] >= 20) & (df["all_nbs_reads"] >= 20)
       df = df[condition].copy()
+      
       return df
    
    def calc_pval(self, all_merged: dict, output_name: str):
@@ -512,7 +513,7 @@ class FilterTSV:
          ] 
          
          if strand == "-":
-            ## If UNUAR site on (-) strand, use A counts instead of T
+            # If UNUAR site on (-) strand, use A counts instead of T
             fisher_cols[0] = "all_bs_a"    # BS
             fisher_cols[2] = "all_nbs_a"   # NBS
          
@@ -552,21 +553,26 @@ class FilterTSV:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
                df_pval = self.calc_pval(all_merged, output_name)
-               
-               ## Filter p-values by model type
-               # Significance level taken from Zhang et al. (2024)
                ALPHA = 0.0001
+               
                if model_type == "NoDox-7KO":
-                  ## Do not obtain genes or MANE transcripts for null distribution
-                  filtered_df = df_pval[df_pval["Pvalue"] > ALPHA]
+                  # Filter by p-value
+                  filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+                  
+                  # Do not obtain genes or MANE transcripts for null distribution
                   filtered_df.to_csv(
                      final_dir/f"{location}/{output_name}.tsv", 
                      sep = "\t", 
                      index = False
                   )
                   continue
+               
                else:
+                  # Filter by p-value
                   filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+                  
+                  # Filter out significant sites from NoDox-7KO
+                  pass
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
