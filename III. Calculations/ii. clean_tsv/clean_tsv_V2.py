@@ -372,7 +372,7 @@ class FilterTSV:
       )
       return df
    
-   def filter_sites(
+   def apply_cutoff(
       self, model_type: str, 
       location: str, 
       all_merged: dict,
@@ -422,7 +422,7 @@ class FilterTSV:
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{location}/{model_type}-{location}"
-               filtered_df = self.filter_sites(model_type, location, all_merged, top5_perc)
+               filtered_df = self.apply_cutoff(model_type, location, all_merged, top5_perc)
                mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       except Exception as e:
          print(f"Failed to filter UNUAR sites: {e}")
