@@ -10,6 +10,7 @@ import argparse
 import pandas as pd
 import numpy as np
 import re
+from scipy.stats import fisher_exact
 import concurrent.futures
 import Bio
 from Bio import Entrez
@@ -308,7 +309,9 @@ class FilterTSV:
       Collect BS/NBS count column names and store them in a dictionary.
       ---
       EXAMPLE:
-      count_list = ["Deletions", "TotalCoverage"]
+      Input:
+         count_list = ["Deletions", "TotalCoverage"]
+      Output:
          * BS Deletions
          * BS TotalCoverage
          * NBS Deletions
@@ -439,7 +442,12 @@ class FilterTSV:
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
                filtered_df = self.apply_cutoff(output_name, all_merged, top5_perc)
-               mergedata.clean_tsv(filtered_df, f"{location}/{output_name}", email, final_dir)
+               mergedata.clean_tsv(
+                  filtered_df, 
+                  f"{location}/{output_name}", 
+                  email, 
+                  final_dir
+               )
                
       except Exception as e:
          print(f"Failed to filter UNUAR sites by PUS7KO cutoff: {e}")
@@ -449,10 +457,74 @@ class FilterTSV:
    """
    METHOD #2: FILTER BY FISHER'S EXACT TEST
    """
+   def get_pooled_rep_cols(self, df: pd.DataFrame):
+      """
+      PURPOSE:
+      Add columns needed for Fisher's Exact Test to dataframe.
+      ---
+      T counts (for fwd UNUAR sites)
+         * Pooled BS T counts
+         * Pooled NBS T counts
+      A counts (for rev UNUAR sites)
+         * Pooled BS A counts
+         * Pooled NBS A counts
+      Deletions
+         * Pooled BS deletion counts
+         * Pooled NBS deletion counts
+      """
+      ## Obtain column names
+      # Example: all_cols["bs_deletions_cols"] = ["Rep1_Deletions_BS", "Rep2_Deletions_BS"]
+      all_cols = self.obtain_all_cols(df, ["Deletions", "A", "T"])
+      
+      ## Pool counts from replicates
+      # (i) T counts
+      df["all_bs_t"] = df[all_cols["bs_t_cols"]].sum(axis = 1)
+      df["all_nbs_t"] = df[all_cols["nbs_t_cols"]].sum(axis = 1)
+      # (ii) A counts
+      df["all_bs_a"] = df[all_cols["bs_a_cols"]].sum(axis = 1)
+      df["all_nbs_a"] = df[all_cols["nbs_a_cols"]].sum(axis = 1)
+      # (iii) Deletion counts
+      df["all_bs_deletions"] = df[all_cols["bs_deletions_cols"]].sum(axis = 1)
+      df["all_nbs_deletions"] = df[all_cols["nbs_deletions_cols"]].sum(axis = 1)
+      
+      return df
+   
    def calc_pval(self, all_merged: dict, output_name: str):
-      df = all_merged[output_name]
-      df["bs_"]
-      pass
+      ## Split dataframe by strand (+/-)
+      df = self.get_pooled_rep_cols(all_merged[output_name])
+      fwd = df[df["Strand"] == "+"]
+      rev = df[df["Strand"] == "-"]
+      
+      ## Adjust p-value calculate based on which strand UNUAR site is on
+      all_strands = []
+      for df, strand in zip([fwd, rev], ["+", "-"]):
+         fisher_cols = [
+            "all_bs_t",                    # BS
+            "all_bs_deletions",            # BS
+            "all_nbs_t",                   # NBS
+            "all_nbs_deletions"            # NBS
+         ] 
+         
+         if strand == "-":
+            ## If UNUAR site on (-) strand, use A counts instead of T
+            fisher_cols[0] = "all_bs_a"    # BS
+            fisher_cols[2] = "all_nbs_a"   # NBS
+         
+         ## Create copy of df and filter out NA values in fisher_cols
+         df_copy = df.dropna(subset = fisher_cols)
+         
+         ## Reshape columns into 2x2 tables, then calculate p-values
+         array = df_copy[fisher_cols].values.reshape(-1, 2, 2) 
+         pvals = [
+            fisher_exact(table, alternative = "less")[1] 
+            for table in array
+         ]
+         df_copy["Pvalue"] = pvals
+         all_strands.append(df_copy)
+         
+      ## Combine data from both strands back into one dataframe
+      df_pval = pd.concat(all_strands, ignore_index = True)
+      return df_pval
       
    def filter_by_fisher(
       self, all_merged: dict,
@@ -471,7 +543,21 @@ class FilterTSV:
          for location in ["Cyto", "Nuc"]:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
-               filtered_df = self.calc_pval(all_merged, output_name)
+               df_pval = self.calc_pval(all_merged, output_name)
+               
+               ## Filter p-values by model type
+               # Significance level taken from Zhang et al. (2024)
+               ALPHA = 0.0001
+               if model_type == "NoDox-7KO":
+                  filtered_df = df_pval[df_pval["Pvalue"] > ALPHA]
+               else:
+                  filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+               mergedata.clean_tsv(
+                  filtered_df, 
+                  f"{location}/{output_name}", 
+                  email, 
+                  final_dir
+               )
          
       except Exception as e:
          print(f"Failed to filter UNUAR sites by Fisher's Exact Test: {e}")
