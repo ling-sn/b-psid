@@ -432,7 +432,7 @@ class FilterTSV:
             knockout_df = self.calc_AD(all_merged[null_name])
             top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
             knockout_df.to_csv(
-               final_dir/f"{null_name}.tsv", 
+               final_dir/f"{location}/{null_name}.tsv", 
                sep = "\t", 
                index = False
             )
@@ -492,8 +492,7 @@ class FilterTSV:
       df["all_bs_reads"] = df[all_cols["bs_totalcoverage_cols"]].sum(axis = 1)
       df["all_nbs_reads"] = df[all_cols["nbs_totalcoverage_cols"]].sum(axis = 1)
       condition = (df["all_bs_reads"] >= 20) & (df["all_nbs_reads"] >= 20)
-      df.drop(df[~condition], inplace = True)
-      
+      df = df[condition].copy()
       return df
    
    def calc_pval(self, all_merged: dict, output_name: str):
@@ -558,9 +557,18 @@ class FilterTSV:
                # Significance level taken from Zhang et al. (2024)
                ALPHA = 0.0001
                if model_type == "NoDox-7KO":
+                  ## Do not obtain genes or MANE transcripts for null distribution
                   filtered_df = df_pval[df_pval["Pvalue"] > ALPHA]
+                  filtered_df.to_csv(
+                     final_dir/f"{location}/{output_name}.tsv", 
+                     sep = "\t", 
+                     index = False
+                  )
+                  continue
                else:
                   filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+               
+               ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
                   filtered_df, 
                   f"{location}/{output_name}", 
