@@ -2,7 +2,7 @@
 @author: ling-sn
 Last updated: December 2026
 Use B-PSID conda environment
-MAIN CHANGE: Use arcsine differences instead of Fisher's Exact Test
+MAIN CHANGE: Add user toggle for filtering by arcsine differenc or Fisher's Exact Test
 """
 from pathlib import Path
 import traceback
@@ -545,7 +545,7 @@ class FilterTSV:
       2. Set-up 2x2 table of pooled deletion and T/A counts for each UNUAR site.
          * For sites on fwd strand, use T counts.
          * For sites on rev strand, use A counts.
-      3. Run Fisher's Exact test to obtain p-values, and filter for p <= 0.001.
+      3. Run Fisher's Exact test to obtain p-values, and filter for p <= 0.0001.
       """
       try:
          for location in ["Cyto", "Nuc"]:
@@ -644,7 +644,7 @@ def main(method: str, email: str):
 if __name__ == "__main__":
    parser = argparse.ArgumentParser(
       description = (
-         "Filters dataframes with (i) PUS7KO 95th percentile or "
+         "Filter datasets with (i) PUS7KO 95th percentile or "
          "(ii) Fisher's Exact Test to identify modified sites."
       )
    )
