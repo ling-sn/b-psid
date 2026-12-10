@@ -299,6 +299,38 @@ class MergeData:
       return merged
       
 class FilterTSV:
+   """
+   BOTH METHODS
+   """
+   def obtain_all_cols(self, df: pd.DataFrame, count_list: list[str]):
+      """
+      PURPOSE:
+      Collect BS/NBS count column names and store them in a dictionary.
+      ---
+      EXAMPLE:
+      count_list = ["Deletions", "TotalCoverage"]
+         * BS Deletions
+         * BS TotalCoverage
+         * NBS Deletions
+         * NBS TotalCoverage
+      """
+      all_cols = {}
+      for treatment in ["BS", "NBS"]:
+         for type in count_list:
+            key_name = (f"{treatment}_{type}_cols").lower()
+            selected_cols = [
+               col for col in df.columns
+               if re.search(
+                  rf"^Rep(\d+)_{type}_{treatment}$", 
+                  col
+               )
+            ] 
+            all_cols[key_name] = selected_cols
+      return all_cols
+   
+   """ 
+   METHOD 1: FILTER BY CUTOFF
+   """
    def arcsin_transform(self, number: float):
       return np.arcsin(np.sqrt(number))
    
@@ -308,35 +340,15 @@ class FilterTSV:
       Calculate arcsine difference (AD) of proportions for each UNUAR site, 
       and return the updated dataframe.
       ---
-      PART I:
-      Collect lists of corresponding count columns and store them
-      in a dictionary.
-         * BS Deletions
-         * BS TotalCoverage
-         * NBS Deletions
-         * NBS TotalCoverage
-      """
-      all_cols = {}
-      
-      for treatment in ["BS", "NBS"]:
-         for count_type in ["Deletions", "TotalCoverage"]:
-            key_name = (f"{treatment}_{count_type}_cols").lower()
-            selected_cols = [
-               col for col in df.columns
-               if re.search(
-                  rf"^Rep(\d+)_{count_type}_{treatment}$", 
-                  col
-               )
-            ] 
-            all_cols[key_name] = selected_cols
-      
-      """
-      PART II: 
+      PART I: 
       Create columns required for calculating AD of proportions:
       AD = arcsin[sqrt(bs_ratio)] - arcsin[sqrt(nbs_ratio)]
          * (Positive) AD > 0: BS deletion ratio is greater than NBS deletion ratio
          * (Negative) AD < 0: BS deletion ratio is less than NBS deletion ratio
       """
+      ## Dictionary with collected column names based on regex
+      all_cols = self.obtain_all_cols(df, ["Deletions", "TotalCoverage"])
+      
       ## If denominator of either ratio is 0, then code ratio as NA.
       # (i) BS deletion ratio
       df["num_bs_dels"] = df[all_cols["bs_deletions_cols"]].sum(axis = 1)
@@ -362,7 +374,7 @@ class FilterTSV:
       )
       
       """
-      PART III:
+      PART II:
       Sort dataframe by AD (highest -> lowest)
       """
       df.sort_values(
@@ -373,8 +385,7 @@ class FilterTSV:
       return df
    
    def apply_cutoff(
-      self, model_type: str, 
-      location: str, 
+      self, output_name: str,
       all_merged: dict,
       top5_perc: float
    ):
@@ -382,7 +393,7 @@ class FilterTSV:
       PURPOSE:
       Filter rescue, wild-type, OR overexpression data.
       """
-      df = self.calc_AD(all_merged[f"{model_type}-{location}"])
+      df = self.calc_AD(all_merged[output_name])
       return df[df["ArcsineDiff"] >= top5_perc]
    
    def filter_by_null_cutoff(
@@ -426,14 +437,22 @@ class FilterTSV:
             ## Filter dataframes and output TSV
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
-               output_name = f"{location}/{model_type}-{location}"
-               filtered_df = self.apply_cutoff(model_type, location, all_merged, top5_perc)
-               mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
+               output_name = f"{model_type}-{location}"
+               filtered_df = self.apply_cutoff(output_name, all_merged, top5_perc)
+               mergedata.clean_tsv(filtered_df, f"{location}/{output_name}", email, final_dir)
                
       except Exception as e:
          print(f"Failed to filter UNUAR sites by PUS7KO cutoff: {e}")
          traceback.print_exc()
          raise
+      
+   """
+   METHOD #2: FILTER BY FISHER'S EXACT TEST
+   """
+   def calc_pval(self, all_merged: dict, output_name: str):
+      df = all_merged[output_name]
+      df["bs_"]
+      pass
       
    def filter_by_fisher(
       self, all_merged: dict,
@@ -450,7 +469,9 @@ class FilterTSV:
       """
       try:
          for location in ["Cyto", "Nuc"]:
-            pass
+            for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
+               output_name = f"{model_type}-{location}"
+               filtered_df = self.calc_pval(all_merged, output_name)
          
       except Exception as e:
          print(f"Failed to filter UNUAR sites by Fisher's Exact Test: {e}")
