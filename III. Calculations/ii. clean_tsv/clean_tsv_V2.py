@@ -421,7 +421,7 @@ class FilterTSV:
             ## Filter dataframes and output TSV
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
-               output_name = f"{model_type}-{location}"
+               output_name = f"{location}/{model_type}-{location}"
                filtered_df = self.filter_sites(model_type, location, all_merged, top5_perc)
                mergedata.clean_tsv(filtered_df, output_name, email, final_dir)
       except Exception as e:
@@ -444,7 +444,10 @@ def main(email: str):
    try: 
       ## Create output folder directories
       final_dir = current_path/"final_outputs"
-      final_dir.mkdir(exist_ok = True, parents = True)
+      cyto_dir = final_dir/"Cyto"
+      nuc_dir = final_dir/"Nuc"
+      for dirname in [final_dir, cyto_dir, nuc_dir]:
+         dirname.mkdir(exist_ok = True, parents = True)
 
       all_merged = {}
       for subfolder in start_dir.iterdir():
