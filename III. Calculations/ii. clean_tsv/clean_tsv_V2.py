@@ -443,11 +443,11 @@ class FilterTSV:
             ## Filter dataframes and output TSV
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
-               output_name = f"{model_type}-{location}_cutoff"
+               output_name = f"{model_type}-{location}"
                filtered_df = self.apply_cutoff(output_name, all_merged, top5_perc)
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}", 
+                  f"{method}/{location}/{output_name}_cutoff", 
                   email, 
                   final_dir
                )
@@ -558,7 +558,7 @@ class FilterTSV:
          
          for location in ["Cyto", "Nuc"]:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
-               output_name = f"{model_type}-{location}_fisher"
+               output_name = f"{model_type}-{location}"
                df_pval = self.calc_pval(all_merged, output_name)
                ALPHA = 0.0001
                
@@ -568,7 +568,7 @@ class FilterTSV:
                   
                   # Do not obtain genes or MANE transcripts for null distribution
                   knockout_df.to_csv(
-                     final_dir/f"{method}/{location}/{output_name}.tsv", 
+                     final_dir/f"{method}/{location}/{output_name}_fisher.tsv", 
                      sep = "\t", 
                      index = False
                   )
@@ -582,7 +582,7 @@ class FilterTSV:
                   
                   # Filter out sites that were significant in null (NoDox-7KO)
                   knockout_df = pd.read_csv(
-                     final_dir/f"{method}/{location}/NoDox-7KO-{location}.tsv", 
+                     final_dir/f"{method}/{location}/NoDox-7KO-{location}_fisher.tsv", 
                      sep = "\t"
                   )
                   filtered_df = pd.merge(
@@ -595,7 +595,7 @@ class FilterTSV:
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}", 
+                  f"{method}/{location}/{output_name}_fisher", 
                   email, 
                   final_dir
                )
@@ -657,13 +657,13 @@ def main(method: str, email: str):
       if method == "cutoff":
          # (a) Filter by 95th percentile from null (PUS7KO) distribution
          filtertsv.filter_by_null_cutoff(
-            all_merged, email, final_dir
+            all_merged, method, email, final_dir
          )
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
          filtertsv.filter_by_fisher(
-            all_merged, selected_colnames, email, final_dir
+            all_merged, selected_colnames, method, email, final_dir
          )
          
       elif method == "both":
