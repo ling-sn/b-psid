@@ -551,6 +551,8 @@ class FilterTSV:
          * For sites on fwd strand, use T counts.
          * For sites on rev strand, use A counts.
       3. Run Fisher's Exact test to obtain p-values, and filter for p <= 0.0001.
+      4. Filter out sites in Rescue, WT, and OE dataframes that were significant
+         in the PUS7KO dataframe.
       """
       try:
          ## Initialize class
