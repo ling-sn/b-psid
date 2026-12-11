@@ -23,10 +23,13 @@ class SearchDB:
       mane_list: list, 
    ) -> list:
       """
-      PART I:
+      PURPOSE:
       For each gene, check to see if MANE transcript is in list 
       of all associated transcripts for the UNUAR site.
-         * Handle case where no MANE transcript exists.
+      ---
+      OUTPUT:
+      Obtain dictionary enclosed in a list.
+         * Example: {"RB1": True, "LPAR6": False}
       """
       all_transcripts = transcripts_str.split(", ")
       mane_dict = mane_list[0] # mane_list will only ever have 1 item (the dict)
@@ -39,11 +42,6 @@ class SearchDB:
          else:
             checked_dict[gene] = None
             
-      """
-      PART II:
-      Obtain dictionary enclosed in a list
-         * Example: {"RB1": True, "LPAR6": False}
-      """
       return [checked_dict]
    
    def obtain_mane(self, genes_str: str) -> list:
@@ -53,7 +51,7 @@ class SearchDB:
          * MANE = Transcript that is most representative of a certain gene
       ---
       OUTPUT:
-      Dictionary enclosed in a list.
+      Obtain dictionary enclosed in a list.
          * Example: [{"RB1": "NM_000321.3", "LPAR6": "NM_001162498.3"}]
       """
       try:
