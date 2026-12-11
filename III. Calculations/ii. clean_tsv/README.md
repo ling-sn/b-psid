@@ -7,29 +7,27 @@
 <img src="https://github.com/user-attachments/assets/9d3f6eef-65df-42f3-9490-203167539b1d" width="400"/>
 
 ### Overview
-* Cleans TSV outputs from D.R. calculations via merging and calculation of summary statistics / $p$-values.
-  1. Merges replicates for each sample and calculates weighted averages/standard deviations.
-  2. Merges BS and NBS samples, calculates $p$-values with Fisher's Exact Test, and filters UNUAR sites by WT $p$-value ($p \le 0.05$).
-  3. Merges sample groups (WT/7KO/7LKO) together to obtain all UNUAR sites in cytoplasm (`Cyto.tsv`) or nucleus (`Nuc.tsv`).
+Filters UNUAR sites using either the (i) PUS7KO 95th percentile test statistic as a cutoff or (ii) p-value from Fisher's Exact Test, with the goal of identifying PUS7 target sites with statistically significant modification.
+1. 
 
 ### Instructions
 1. Excluding the 📁 `calculations` folder (which should already exist), upload the remaining starter files to your GLC directory.
    
 3. Edit the following lines in 📄 `run_clean_tsv.sbatch` to match your experiment:
-   * `#SBATCH --mail-user=YOUR_UNIQNAME@umich.edu`
+   * `#SBATCH --mail-user=uniqname@umich.edu`
    * `#SBATCH --time=30:00`
    * `#SBATCH --mem=30000m`
      
-   Additionally, scroll down and edit the following line:
+   Additionally, scroll down and edit the highlighted lines:
 
-   <img src="https://github.com/user-attachments/assets/422a03cd-f528-46c0-adce-0e50b4437739" width="400"/>
+   <img src="https://github.com/user-attachments/assets/4201c073-b31b-4b92-89c7-b8d5022c804c" width="500"/>
   
 5. In Bash, run the following commands to obtain the output TSVs:
    ```
    conda activate B-PSID
    sbatch run_clean_tsv.sbatch
    ```
-   **Output:** 📁 `merged` > 📁 `final_outputs` > 📄 `Cyto.tsv` and `Nuc.tsv`
+   **Output:** 📁 `merged` > 📁 `final_outputs` > 📁 `Cyto` and 📁`Nuc`
 
 ### When do I use this script?
 * After obtaining the deletion rate calculations, run this in the same directory.
