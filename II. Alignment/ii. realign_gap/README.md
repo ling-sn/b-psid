@@ -51,3 +51,4 @@ python3 realignGap.py --star_folder star_aligned --subf KEH-Rep1-7LKO-HEK293T-Cy
 ---
 ### Citations
 * Realignment code adapted from [realignGap](https://github.com/y9c/pseudoU-BIDseq/blob/main/bin/realignGap) by Ye Chang.
+* Zhang et al. BID-seq for transcriptome-wide quantitative sequencing of mRNA pseudouridine at base resolution. _Nature Protocols_ 19, 517–538 (2024). https://doi.org/10.1038/s41596-023-00917-5
