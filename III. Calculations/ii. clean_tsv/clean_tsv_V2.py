@@ -46,73 +46,45 @@ class SearchDB:
       """
       return [checked_dict]
    
-   def obtain_mane(
-      self, email: str, 
-      genes_str: str
-   ) -> list:
+   def obtain_mane(self, genes_str: str) -> list:
       """
       PURPOSE:
       Obtain all MANE transcripts given a list of genes.
          * MANE = Transcript that is most representative of a certain gene
+      ---
+      OUTPUT:
+      Dictionary enclosed in a list.
+         * Example: [{"RB1": "NM_000321.3", "LPAR6": "NM_001162498.3"}]
       """
       try:
-         ## Provide identity to access Entrez
-         Entrez.email = email
+         ## Load in MANE dataframe
+         mane_df = (
+            pd.read_csv(
+               Path(
+                  "/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools"
+                  "/MANE.GRCh38.v1.5.summary.txt"
+               ), 
+               sep = "\t"
+            )
+         )
+         
+         ## Create dictionary for gene + MANE transcript pairs
+         all_combos = {}
          
          ## Iterate through each gene to obtain all associated MANE transcripts
          all_genes = genes_str.split(", ")
-         all_combos = {} # Create dictionary for gene + MANE transcript pairs
          for gene_name in all_genes:
-            """
-            PART I:
-            Query the database
-               EXAMPLE:
-               Homo sapiens[organism] AND PRPF4[gene] AND MANE_select[keyword]
-                  * Homo sapiens[organism] = Restrict to transcripts found in humans
-                  * PRPF4[gene] = Specify name of gene
-                  * MANE_select[keyword] = Return only the MANE transcript
-            """
-            query = (
-               f"Homo sapiens[organism] AND {gene_name}[gene] AND MANE_select[keyword]"
+            mane_transcript = (
+               mane_df.loc[mane_df["symbol"] == gene_name, "RefSeq_nuc"].iloc[0]
             )
-
-            """
-            PART II:
-            Obtain transcript ID number
-               * If it exists, MANE will only return one transcript.
-            """
-            with Entrez.esearch(
-               db = "nucleotide",
-               term = query
-            ) as handle:
-               record = Entrez.read(handle)
-
-            ## Handle case where MANE transcript may not exist
-            if record["IdList"]:
-               transcript_id = record["IdList"][0]
+            
+            if mane_transcript:
+               all_combos[gene_name] = mane_transcript
             else:
+               # Handle case where MANE transcript may not exist
                all_combos[gene_name] = None
                continue
-
-            """
-            PART III:
-            Obtain MANE transcript from ID number
-               * summary[0] = There is only one item (dict) in the list
-               * ["AccessionVersion"] = Key in dict corresponding to MANE transcript
-            """
-            with Entrez.esummary(
-               db = "nucleotide",
-               id = transcript_id
-            ) as handle:
-               summary = Entrez.read(handle)
-            mane_transcript = summary[0]["AccessionVersion"]
-            all_combos[gene_name] = mane_transcript
             
-         """
-         PART IV:
-         Obtain dictionary enclosed in a list
-            * Example: {"RB1": "NM_000321.3", "LPAR6": "NM_001162498.3"}
-         """
          return [all_combos]
       
       except Exception as e:
@@ -217,7 +189,7 @@ class MergeData:
             )
             df["MANETranscripts"] = list(
                executor.map(
-                  partial(searchdb.obtain_mane, email),
+                  searchdb.obtain_mane,
                   df["AllAssocGenes"]
                )
             )
