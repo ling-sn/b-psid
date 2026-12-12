@@ -11,9 +11,7 @@ import pandas as pd
 import numpy as np
 import re
 from scipy.stats import fisher_exact
-import concurrent.futures
 import pyranges as pr # type: ignore
-from functools import partial
 pd.options.mode.chained_assignment = None
 
 class SearchDB:
@@ -63,13 +61,9 @@ class SearchDB:
          ## Iterate through each gene to obtain all associated MANE transcripts
          all_genes = genes_str.split(", ")
          for gene in all_genes:
-            mane_transcript = mane_dict[gene]
+            mane_transcript = mane_dict.get(gene)
             if mane_transcript:
                all_combos[gene] = mane_transcript
-            else:
-               # Handle case where MANE transcript may not exist
-               all_combos[gene] = None
-               continue
             
          return [all_combos]
       
@@ -92,7 +86,7 @@ class SearchDB:
          all_transcripts = transcripts_str.split(", ")
          all_genes = []
          for transcript in all_transcripts:
-            gene_name = gene_dict[transcript]
+            gene_name = gene_dict.get(transcript)
             if not gene_name in all_genes:
                all_genes.append(gene_name)
             
@@ -142,30 +136,16 @@ class MergeData:
          mane_dict = dict(zip(filtered_mane_df["symbol"], filtered_mane_df["RefSeq_nuc"])) 
          
          ## Obtain all associated genes and MANE transcripts
-         MAX_THREADS = 20
-         threads = min(MAX_THREADS, len(df["AllAssocTranscripts"]))
-         with concurrent.futures.ThreadPoolExecutor(max_workers = threads) as executor:
-            df["AllAssocGenes"] = list(
-               executor.map(
-                  searchdb.obtain_all_genes, 
-                  gene_dict,
-                  df["AllAssocTranscripts"]
-               )
-            )
-            df["MANETranscripts"] = list(
-               executor.map(
-                  searchdb.obtain_mane,
-                  df["AllAssocGenes"]
-               )
-            )
-            df["SiteInMANE"] = list(
-               executor.map(
-                  searchdb.check_site_in_mane,
-                  mane_dict,
-                  df["AllAssocTranscripts"],
-                  df["MANETranscripts"]
-               )
-            )
+         df["AllAssocGenes"] = df["AllAssocTranscripts"].map(
+            lambda x: searchdb.obtain_all_genes(gene_dict, x)
+         )        
+         df["MANETranscripts"] = df["AllAssocGenes"].map(
+            lambda x: searchdb.obtain_mane(mane_dict, x)
+         )
+         df["SiteInMANE"] = [
+            searchdb.check_site_in_mane(x, y)
+            for x, y in zip(df["AllAssocTranscripts"], df["MANETranscripts"])
+         ]
          df.insert(0, "AllAssocGenes", df.pop("AllAssocGenes"))
          df.insert(1, "MANETranscripts", df.pop("MANETranscripts"))
          df.insert(2, "SiteInMANE", df.pop("SiteInMANE"))
@@ -174,7 +154,7 @@ class MergeData:
          df.to_csv(final_dir/f"{output_name}.tsv", sep = "\t", index = False)
          
       except Exception as e:
-         print(f"Failed to conduct NCBI lookup: {e}")
+         print(f"Failed to search for genes and MANE transcripts: {e}")
          traceback.print_exc()
          raise
       
