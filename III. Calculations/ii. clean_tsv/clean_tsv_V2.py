@@ -318,6 +318,9 @@ class FilterTSV:
               inserted into null dist, based on ascending rank
       to control for Type I error rate and prevent p = 0.
       """
+      if df.empty:
+         return df
+      
       ## Calculate ADs
       df = self.calc_AD(all_merged[output_name])
       
@@ -386,7 +389,7 @@ class FilterTSV:
                )
                
       except Exception as e:
-         print(f"Failed to filter UNUAR sites by PUS7KO cutoff: {e}")
+         print(f"Failed to filter UNUAR sites by converting ADs to BH-corrected p-values: {e}")
          traceback.print_exc()
          raise
       
@@ -489,6 +492,7 @@ class FilterTSV:
       try:
          ## Initialize class
          mergedata = MergeData()
+         ALPHA = 0.0001
          
          for location in ["Cyto", "Nuc"]:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
@@ -497,7 +501,6 @@ class FilterTSV:
                
                if model_type == "NoDox-7KO":
                   # Filter by p-value
-                  ALPHA = 0.0001
                   knockout_df = df_pval[df_pval["Pvalue"] <= ALPHA]
                   
                   # Do not obtain genes or MANE transcripts for null distribution
