@@ -329,7 +329,7 @@ class FilterTSV:
          ## Apply Benjamini-Hochberg (BH) multiple testing correction
          ALPHA = 0.05
          df["FDR"] = false_discovery_control(df["EmpiricalP"])
-         print(f">> Current dataframe: {output_name}")
+         print(f"\n>> Current dataframe: {output_name}")
          print(
             f">> Significant sites before BH correction: "
             f"{len(df[df['EmpiricalP'] <= ALPHA])}"
@@ -338,7 +338,7 @@ class FilterTSV:
          filtered_df = df[df["FDR"] <= ALPHA]
          print(
             f">> Significant sites after BH correction: "
-            f"{len(filtered_df)}"
+            f"{len(filtered_df)}\n"
          )
          
          return filtered_df
@@ -403,7 +403,7 @@ class FilterTSV:
                      f"\n>> No sites passed filtering for {output_name} "
                      "(method: arcsine).\n"
                   )
-                  return
+                  continue
                
                mergedata.clean_tsv(
                   filtered_df, 
@@ -557,7 +557,7 @@ class FilterTSV:
                      f"\n>> No sites passed filtering for {output_name} "
                      f"(method: fisher).\n"
                   )
-                  return
+                  continue
                
                print(f">> Significant sites after left anti-join: {len(filtered_df)}\n")
                
