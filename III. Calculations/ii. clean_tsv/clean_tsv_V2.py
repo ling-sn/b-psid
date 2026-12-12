@@ -569,7 +569,7 @@ def main(method: str):
          pr.read_gtf(
             Path(
                "/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools"
-               "/GCF_000001405.40_GRCh38.p14_genomic.gtf"
+               "/GCF_000001405.40_GRCh38.p14_transcripts.gtf"
             )
          ).df
       )
