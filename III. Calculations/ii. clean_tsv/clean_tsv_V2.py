@@ -12,7 +12,6 @@ import numpy as np
 import re
 from scipy.stats import fisher_exact, false_discovery_control
 import pyranges as pr # type: ignore
-pd.options.mode.chained_assignment = None
 
 class SearchDB:
    def check_site_in_mane(
@@ -552,14 +551,14 @@ class FilterTSV:
                   how = "left_anti"
                )
                
+               print(f">> Significant sites after left anti-join: {len(filtered_df)}\n")
+               
                ## Return early if dataframe is empty
                if filtered_df.empty:
                   print(
                      f"(!) No sites passed filtering for {output_name}.\n"
                   )
                   continue
-               
-               print(f">> Significant sites after left anti-join: {len(filtered_df)}\n")
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
