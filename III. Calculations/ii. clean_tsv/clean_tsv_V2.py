@@ -122,7 +122,7 @@ class MergeData:
          ## Check if dataframe is empty
          if df.empty:
             output = output_name.split("_")[0]
-            print(f"No sites passed filtering for {output}.")
+            print(f"\n>> No sites passed filtering for {output}.\n")
             return
          
          ## Initialize class
@@ -523,8 +523,8 @@ class FilterTSV:
                
                # Filter by p-value
                filtered_df = df_pval[df_pval["FisherP"] <= ALPHA]
-               print(f"Dataframe: {model_type}")
-               print(f"Rows after p-value filtering: {len(filtered_df)}")
+               print(f"\n>> Current dataframe: {model_type}")
+               print(f">> Rows after Fisher p-value filtering: {len(filtered_df)}")
                
                # Filter out sites that were significant in null (NoDox-7KO)
                knockout_df = pd.read_csv(
@@ -536,7 +536,7 @@ class FilterTSV:
                   on = selected_colnames,
                   how = "left_anti"
                )
-               print(f"Rows after left anti-join: {len(filtered_df)}\n")
+               print(f">> Rows after left anti-join: {len(filtered_df)}\n")
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
