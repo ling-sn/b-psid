@@ -104,7 +104,7 @@ class MergeData:
       self, df: pd.DataFrame, 
       output_name: str,
       gene_dict: dict,
-      final_dir: Path
+      mane_dict: dict
    ):
       try: 
          """
@@ -123,45 +123,16 @@ class MergeData:
          ## Initialize class
          searchdb = SearchDB()
          
-         """
-         PART I: 
-         Dataframe for MANE transcripts
-         """
-         ## Load in data from existing file
-         mane_df = (
-            pd.read_csv(
-               Path(
-                  "/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools"
-                  "/MANE.GRCh38.v1.5.summary.txt"
-               ), 
-               sep = "\t"
-            )
-         )
-         
-         ## (i) Ensure only MANE transcripts are kept
-         ## (ii) Strip version numbers from transcripts
-         filtered_mane_df = (
-            mane_df
-            .loc[mane_df["MANE_status"] == "MANE Select", "RefSeq_nuc"]
-            .str.replace(r"\.\d+$", "", regex = True)
-         )
-         
-         ## Convert Gene:Transcript columns to lookup dictionary
-         mane_dict = dict(zip(filtered_mane_df["symbol"], filtered_mane_df["RefSeq_nuc"])) 
-         
-         """
-         PART II: 
-         Obtain all associated genes and MANE transcripts
-         """
-         ## (a) List of genes associated with transcripts at UNUAR site
+         ## Obtain all associated genes and MANE transcripts
+         # (a) List of genes associated with transcripts at UNUAR site
          df["AllAssocGenes"] = df["AllAssocTranscripts"].map(
             lambda x: searchdb.obtain_all_genes(gene_dict, x)
          )
-         ## (b) Dictionary of MANE transcripts for each gene
+         # (b) Dictionary of MANE transcripts for each gene
          df["MANETranscripts"] = df["AllAssocGenes"].map(
             lambda x: searchdb.obtain_mane(mane_dict, x)
          )
-         ## (c) Boolean check to see if MANE transcript is in transcript list
+         # (c) Boolean check to see if MANE transcript is in transcript list
          df["SiteInMANE"] = [
             searchdb.check_site_in_mane(x, y)
             for x, y in zip(df["AllAssocTranscripts"], df["MANETranscripts"])
@@ -179,8 +150,7 @@ class MergeData:
          raise
       
    def iteratively_merge(
-      self, df_list: list, 
-      selected_colnames: list,
+      self, df_list: list,
       merge_type: str
    ):
       try:
@@ -208,7 +178,6 @@ class MergeData:
    def merge_dfs(
       self, model_type: str, 
       tsv_list: list,
-      selected_colnames: list
    ) -> pd.DataFrame:
       """
       PURPOSE:
@@ -233,7 +202,7 @@ class MergeData:
       matches = [tsv for tsv in tsv_list if re.search(pattern, tsv.stem)]
       df_list = [pd.read_csv(str(file), sep = "\t") for file in matches]
       merged = self.iteratively_merge(
-         df_list, selected_colnames, "outer"
+         df_list, "outer"
       ).drop_duplicates()
       return merged
       
@@ -341,7 +310,7 @@ class FilterTSV:
       self, all_merged: dict, 
       method: str,
       gene_dict: dict,
-      final_dir: Path
+      mane_dict: dict
    ):
       """
       PURPOSE:
@@ -387,7 +356,7 @@ class FilterTSV:
                   filtered_df, 
                   f"{method}/{location}/{output_name}_cutoff", 
                   gene_dict,
-                  final_dir
+                  mane_dict
                )
                
       except Exception as e:
@@ -476,10 +445,9 @@ class FilterTSV:
       
    def filter_by_fisher(
       self, all_merged: dict,
-      selected_colnames: list[str],
       method: str,
       gene_dict: dict,
-      final_dir: Path 
+      mane_dict: dict
    ):
       """
       PURPOSE:
@@ -536,8 +504,8 @@ class FilterTSV:
                mergedata.clean_tsv(
                   filtered_df, 
                   f"{method}/{location}/{output_name}_fisher", 
-                  gene_dict, 
-                  final_dir
+                  gene_dict,
+                  mane_dict
                )
          
       except Exception as e:
@@ -550,22 +518,15 @@ def main(method: str, email: str):
    PURPOSE:
    Filters TSV files in subfolders.
    """
-   current_path = Path.cwd()
-   start_dir = current_path/"calculations"
-
    ## Initialize classes
    mergedata = MergeData()
    filtertsv = FilterTSV()
 
-   try: 
-      ## Create output folder directories
-      final_dir = current_path/"final_outputs"
-      cyto_dir = final_dir/f"{method}/Cyto"
-      nuc_dir = final_dir/f"{method}/Nuc"
-      for dirname in [final_dir, cyto_dir, nuc_dir]:
-         dirname.mkdir(exist_ok = True, parents = True)
-   
-      ## Load in GTF dataframe for genes
+   try:
+      """
+      PART I:
+      Load in GTF dataframe for GRCh38 (human) genes
+      """
       gtf_df = (
          pr.read_gtf(
             Path(
@@ -574,11 +535,41 @@ def main(method: str, email: str):
             )
          ).df
       )
+      
+      ## Convert Transcript:Gene columns to lookup dictionary
       gene_dict = dict(zip(gtf_df["transcript_id"], gtf_df["gene"]))
    
-      ## Merge dataframes
+      """
+      PART II:
+      Load in dataframe for NCBI MANE transcripts
+      """
+      mane_df = (
+         pd.read_csv(
+            Path(
+               "/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools"
+               "/MANE.GRCh38.v1.5.summary.txt"
+            ), 
+            sep = "\t"
+         )
+      )
+      
+      ## (i) Ensure only MANE transcripts are kept
+      ## (ii) Strip version numbers from transcripts
+      filtered_mane_df = (
+         mane_df
+         .loc[mane_df["MANE_status"] == "MANE Select", "RefSeq_nuc"]
+         .str.replace(r"\.\d+$", "", regex = True)
+      )
+      
+      ## Convert Gene:MANETranscript columns to lookup dictionary
+      mane_dict = dict(zip(filtered_mane_df["symbol"], filtered_mane_df["RefSeq_nuc"])) 
+   
+      """
+      PART III:
+      Merge dataframes
+      """
+      start_dir = current_path/"calculations"
       all_merged = {}
-      selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
       
       for subfolder in start_dir.iterdir():
          if subfolder.is_dir():
@@ -593,7 +584,7 @@ def main(method: str, email: str):
             for model_type in ["Dox", "NoDox"]:
                # Merge replicates and BS/NBS together
                merged = mergedata.merge_dfs(
-                  model_type, tsv_list, selected_colnames
+                  model_type, tsv_list
                )
                
                # Add final merged dataframe to dictionary
@@ -604,26 +595,29 @@ def main(method: str, email: str):
                name = f"{model_type}-{subfolder.name}"
                all_merged[name] = merged
             
-      ## Find modified sites
+      """
+      PART IV:
+      Find modified sites
+      """
       if method == "cutoff":
          # (a) Filter by 95th percentile from null (PUS7KO) distribution
          filtertsv.filter_by_null_cutoff(
-            all_merged, method, gene_dict, final_dir
+            all_merged, method, gene_dict, mane_dict
          )
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
          filtertsv.filter_by_fisher(
-            all_merged, selected_colnames, method, gene_dict, final_dir
+            all_merged, method, gene_dict, mane_dict
          )
          
       elif method == "both":
          # (c) Run both
          filtertsv.filter_by_null_cutoff(
-            all_merged, method, gene_dict, final_dir
+            all_merged, method, gene_dict, mane_dict
          )
          filtertsv.filter_by_fisher(
-            all_merged, selected_colnames, method, gene_dict, final_dir
+            all_merged, method, gene_dict, mane_dict
          )
 
    except Exception as e:
@@ -632,6 +626,7 @@ def main(method: str, email: str):
       raise
     
 if __name__ == "__main__":
+   ## Add arguments
    parser = argparse.ArgumentParser(
       description = (
          "Filter datasets with (i) PUS7KO 95th percentile or "
@@ -650,11 +645,18 @@ if __name__ == "__main__":
          "Default is both."
       )
    )
-   parser.add_argument(
-      "--email", 
-      default = "uniqname@umich.edu"
-   )
    args = parser.parse_args()
+   
+   ## Define global variables
+   selected_colnames = ["AllAssocTranscripts", "Chrom", "GenomicModBase"]
+   current_path = Path.cwd()
+   
+   ## Create output directories
+   final_dir = current_path/"final_outputs"
+   cyto_dir = final_dir/f"{args.method}/Cyto"
+   nuc_dir = final_dir/f"{args.method}/Nuc"
+   for dirname in [final_dir, cyto_dir, nuc_dir]:
+      dirname.mkdir(exist_ok = True, parents = True)
    
    print("Cleaning TSV files...")
    main(args.method, args.email)
