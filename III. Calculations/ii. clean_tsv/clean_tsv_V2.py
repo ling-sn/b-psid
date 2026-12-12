@@ -390,7 +390,7 @@ class FilterTSV:
                if filtered_df.empty:
                   print(
                      f"\n>> No sites passed filtering for {output_name} "
-                     f"(method: {method}).\n"
+                     "(method: arcsine).\n"
                   )
                   return
                
@@ -526,7 +526,7 @@ class FilterTSV:
                
                # Filter by p-value
                filtered_df = df_pval[df_pval["FisherP"] <= ALPHA]
-               print(f"\n>> Current dataframe: {model_type}")
+               print(f">> Current dataframe: {model_type}")
                print(f">> Rows after Fisher p-value filtering: {len(filtered_df)}")
                
                # Filter out sites that were significant in null (NoDox-7KO)
@@ -544,7 +544,7 @@ class FilterTSV:
                if filtered_df.empty:
                   print(
                      f"\n>> No sites passed filtering for {output_name} "
-                     f"(method: {method}).\n"
+                     f"(method: fisher).\n"
                   )
                   return
                
