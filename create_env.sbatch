@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=create_env
-#SBATCH --mail-user=YOUR_UNIQNAME@umich.edu
+#SBATCH --mail-user=uniqname@umich.edu
 #SBATCH --mail-type=BEGIN,END,FAIL
 #SBATCH --output=create_env_%u_%A_%a.out
 #SBATCH --account=cweidman99
