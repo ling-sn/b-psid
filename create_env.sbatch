@@ -27,4 +27,4 @@
 
 module purge
 eval "$(conda shell.bash hook)"
-conda create -n B-PSID python=3.11 python_abi=3.11 samtools=1.23.1 star=2.7.11b pysam=0.24.1 parasail-python=1.3.4 numpy=2.0 pandas=3.0 openpyxl=3.1 scipy=1.14.1 matplotlib=3.9 pysamstats=1.2.0 pytest=9.1.1 cutadapt=5.0 fastp=1.4.0 bowtie2=2.5.2 umi_tools=1.1.5 pyranges=0.1.7
+conda create -n B-PSID python=3.11 python_abi=3.11 samtools=1.23.1 star=2.7.11b pysam=0.24.1 parasail-python=1.3.4 numpy=2.0 pandas=3.0 openpyxl=3.1 scipy=1.14.1 matplotlib=3.9 pysamstats=1.2.0 pytest=9.1.1 cutadapt=5.0 fastp=1.4.0 bowtie2=2.5.4 umi_tools=1.1.5 pyranges=0.1.7
