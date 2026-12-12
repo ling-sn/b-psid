@@ -12,8 +12,7 @@ import numpy as np
 import re
 from scipy.stats import fisher_exact
 import concurrent.futures
-import Bio
-from Bio import Entrez
+import pyranges as pr # type: ignore
 from functools import partial
 pd.options.mode.chained_assignment = None
 
@@ -100,45 +99,23 @@ class SearchDB:
       all associated genes.
       """
       try:
-         ## Provide identity to access Entrez
-         Entrez.email = email
+         ## Load in gene dataframe
+         gene_df = (
+            pr.read_gtf(
+               Path(
+                  "/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools"
+                  "/GCF_000001405.40_GRCh38.p14_genomic.gtf"
+               )
+            ).df
+         )
          
          ## Iterate through each transcript to obtain all associated genes
          all_transcripts = transcripts_str.split(", ")
          all_genes = []
          for transcript in all_transcripts:
-            """
-            I. Obtain nucleotide ID
-            """
-            with Entrez.esearch(
-               db = "nucleotide", term = transcript
-            ) as handle:
-               nucleotide_record = Entrez.read(handle)
-               nucleotide_id = nucleotide_record["IdList"][0]
-
-            """
-            II. Obtain gene ID
-               * gene_record[0]: gene_record is a list with one item
-               * LinkSetDb[0]: LinkSetDb is a list with one item
-               * ["Link"][0]["Id"]: Within the Link dict, select the value for Id
-            """
-            with Entrez.elink(
-               dbfrom = "nucleotide", db = "gene", id = nucleotide_id
-            ) as handle:
-               gene_record = Entrez.read(handle)
-               gene_id = gene_record[0]["LinkSetDb"][0]["Link"][0]["Id"]
-               
-            """
-            III. Query the database
-               * gene_summary["DocumentSummarySet"]: Select DocumentSummarySet key from dict
-               * ["DocumentSummary"][0]: DocumentSummary key returns a list with one item
-               * ["Name"]: Obtain gene name
-            """
-            with Entrez.esummary(
-               db = "gene", id = gene_id
-            ) as handle:
-               gene_summary = Entrez.read(handle)
-               gene_name = gene_summary["DocumentSummarySet"]["DocumentSummary"][0]["Name"]
+            gene_name = (
+               gene_df.loc[gene_df["transcript_id"] == transcript, "gene"].iloc[0]
+            )
 
             if not gene_name in all_genes:
                all_genes.append(gene_name)
