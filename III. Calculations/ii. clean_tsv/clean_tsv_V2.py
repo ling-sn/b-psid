@@ -29,7 +29,7 @@ class SearchDB:
          * Example: {"RB1": True, "LPAR6": False}
       """
       ## Strip version number from associated transcripts
-      assoc_transcripts = [t.split(".")[0] for t in transcripts_str.split(",")]
+      assoc_transcripts = [t.split(".")[0] for t in transcripts_str.split(", ")]
       all_mane_dict = all_mane_transcripts[0] # This will only ever have 1 item (the dict)
       checked_dict = {}
       
@@ -88,7 +88,9 @@ class SearchDB:
          all_genes = []
          for transcript in all_transcripts:
             gene_name = gene_dict.get(transcript)
-            if not gene_name in all_genes:
+            
+            ## Only add to all_genes if gene exists and hasn't been added already
+            if (gene_name) and (gene_name not in all_genes):
                all_genes.append(gene_name)
             
          combined_genes = ", ".join(all_genes)
@@ -554,11 +556,11 @@ def main(method: str, email: str):
       )
       
       ## (i) Ensure only MANE transcripts are kept
+      filtered_mane_df = mane_df[mane_df["MANE_status"] == "MANE Select"]
+      
       ## (ii) Strip version numbers from transcripts
-      filtered_mane_df = (
-         mane_df
-         .loc[mane_df["MANE_status"] == "MANE Select", "RefSeq_nuc"]
-         .str.replace(r"\.\d+$", "", regex = True)
+      filtered_mane_df["RefSeq_nuc"] = (
+         filtered_mane_df["RefSeq_nuc"].str.replace(r"\.\d+$", "", regex = True)
       )
       
       ## Convert Gene:MANETranscript columns to lookup dictionary
@@ -659,5 +661,5 @@ if __name__ == "__main__":
       dirname.mkdir(exist_ok = True, parents = True)
    
    print("Cleaning TSV files...")
-   main(args.method, args.email)
+   main(args.method)
    print("Process finished.")
