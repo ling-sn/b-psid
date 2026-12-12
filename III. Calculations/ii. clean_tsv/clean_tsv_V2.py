@@ -10,7 +10,7 @@ import argparse
 import pandas as pd
 import numpy as np
 import re
-from scipy.stats import fisher_exact
+from scipy.stats import fisher_exact, false_discovery_control
 import pyranges as pr # type: ignore
 pd.options.mode.chained_assignment = None
 
@@ -291,26 +291,48 @@ class FilterTSV:
       PART II:
       Sort dataframe by AD (highest -> lowest)
       """
-      df.sort_values(
-         by = "ArcsineDiff",
-         ascending = False, 
-         inplace = True
+      sorted_df = (
+         df.dropna(subset = ["ArcsineDiff"])
+         .sort_values(
+            by = "ArcsineDiff",
+            ascending = False
+         )
       )
-      return df
+      return sorted_df
    
-   def apply_cutoff(
+   def convert_AD_to_pval(
       self, output_name: str,
       all_merged: dict,
-      top5_perc: float
+      null_dist: np.ndarray
    ):
       """
       PURPOSE:
-      Filter rescue, wild-type, OR overexpression data.
+      Convert ranked ADs to BH-corrected p-values in observed data 
+      (rescue, wild-type, OR overexpression).
+      ---
+      FORMULA:
+      Use the formula (r + 1)/(n + 1), in which:
+         * n = Total ADs in null distribution
+         * r = Amount of ADs in null distribution that are ≥ AD rank in observed data
+           ➜ np.searchsorted(): Returns integer index where observed AD would be 
+              inserted into null dist, based on ascending rank
+      to control for Type I error rate and prevent p = 0.
       """
+      ## Calculate ADs
       df = self.calc_AD(all_merged[output_name])
-      return df[df["ArcsineDiff"] >= top5_perc]
+      
+      ## Calculate empirical p-value
+      n = len(null_dist)
+      r = n - np.searchsorted(null_dist, df["ArcsineDiff"])
+      df["EmpiricalP"] = (r + 1) / (n + 1)
+      
+      ## Apply Benjamini-Hochberg (BH) multiple testing correction
+      ALPHA = 0.05
+      df["FDR"] = false_discovery_control(df["EmpiricalP"])
+      filtered_df = df[df["FDR"] <= ALPHA]
+      return filtered_df
    
-   def filter_by_null_cutoff(
+   def filter_by_arcsine(
       self, all_merged: dict, 
       method: str,
       gene_dict: dict,
@@ -318,15 +340,15 @@ class FilterTSV:
    ):
       """
       PURPOSE:
-      Filter UNUAR sites by 95th percentile from null (PUS7KO) distribution.
+      Filter UNUAR sites by arcsine differences from null (PUS7KO) distribution.
       1. Treat NoDox PUS7KO dataset as null distribution and calculate
          arcsine difference in proportions (test statistic) for each
          UNUAR site.
-      2. Find 95th percentile cutoff in null distribution.
-      3. For each of the models listed below (b-d):
+      2. For each of the models listed below (b-d):
          * Open up their corresponding dataframe.
-         * Calculate the test statistics.
-         * Filter for sites that exceed the null 95th percentile.
+         * Calculate the AD test statistics.
+         * Convert them to BH-corrected p-values by comparing them to the 
+           null distribution.
          * Output TSV.
       ---
       MODELS:
@@ -340,25 +362,25 @@ class FilterTSV:
          mergedata = MergeData()
          
          for location in ["Cyto", "Nuc"]:
-            ## Obtain 95th percentile from null distribution
-            # (a) PUS7 knockout
+            ## Sort null distribution in asecending order of ADs
+            # (a) Null distribution
             null_name = f"NoDox-7KO-{location}"
             knockout_df = self.calc_AD(all_merged[null_name])
-            top5_perc = knockout_df["ArcsineDiff"].quantile(0.95)
             knockout_df.to_csv(
-               final_dir/f"{method}/{location}/{null_name}_cutoff.tsv", 
+               final_dir/f"{method}/{location}/{null_name}_arcsine.tsv", 
                sep = "\t", 
                index = False
             )
+            null_dist = np.sort(knockout_df["ArcsineDiff"].dropna())
             
             ## Filter dataframes and output TSV
             # (b) Rescue, (c) Wild-type, (d) Overexpression
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
-               filtered_df = self.apply_cutoff(output_name, all_merged, top5_perc)
+               filtered_df = self.convert_AD_to_pval(output_name, all_merged, null_dist)
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}_cutoff", 
+                  f"{method}/{location}/{output_name}_arcsine", 
                   gene_dict,
                   mane_dict
                )
@@ -410,7 +432,7 @@ class FilterTSV:
       
       return df
    
-   def calc_pval(self, all_merged: dict, output_name: str):
+   def calc_fisher_pval(self, all_merged: dict, output_name: str):
       ## Split dataframe by strand (+/-)
       df = self.get_pooled_rep_cols(all_merged[output_name])
       fwd = df[df["Strand"] == "+"]
@@ -471,11 +493,11 @@ class FilterTSV:
          for location in ["Cyto", "Nuc"]:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
-               df_pval = self.calc_pval(all_merged, output_name)
-               ALPHA = 0.0001
+               df_pval = self.calc_fisher_pval(all_merged, output_name)
                
                if model_type == "NoDox-7KO":
                   # Filter by p-value
+                  ALPHA = 0.0001
                   knockout_df = df_pval[df_pval["Pvalue"] <= ALPHA]
                   
                   # Do not obtain genes or MANE transcripts for null distribution
@@ -603,9 +625,9 @@ def main(method: str):
       PART IV:
       Find modified sites
       """
-      if method == "cutoff":
-         # (a) Filter by 95th percentile from null (PUS7KO) distribution
-         filtertsv.filter_by_null_cutoff(
+      if method == "arcsine":
+         # (a) Filter by arcsine differences from null (PUS7KO) distribution
+         filtertsv.filter_by_arcsine(
             all_merged, method, gene_dict, mane_dict
          )
          
@@ -617,7 +639,7 @@ def main(method: str):
          
       elif method == "both":
          # (c) Run both
-         filtertsv.filter_by_null_cutoff(
+         filtertsv.filter_by_arcsine(
             all_merged, method, gene_dict, mane_dict
          )
          filtertsv.filter_by_fisher(
@@ -633,17 +655,18 @@ if __name__ == "__main__":
    ## Add arguments
    parser = argparse.ArgumentParser(
       description = (
-         "Filter datasets with (i) PUS7KO 95th percentile or "
+         "Filter datasets with (i) PUS7KO null distribution or "
          "(ii) Fisher's Exact Test to identify modified sites."
       )
    )
    parser.add_argument(
       "--method", 
-      choices = ["both", "cutoff", "fisher"], 
+      choices = ["both", "arcsine", "fisher"], 
       default = "both",
       help = (
          "Specify statistical method for filtering sites: "
-         "(i) cutoff = Filter sites by 95th percentile from null distribution; "
+         "(i) arcsine = Filter sites by calculated p-values "
+         "from null distribution of arcsine differences; "
          "(ii) fisher = Filter by p-values from Fisher's Exact Test; "
          "(iii) both = Run both methods. "
          "Default is both."
