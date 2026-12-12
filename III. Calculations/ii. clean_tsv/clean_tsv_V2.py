@@ -121,7 +121,8 @@ class MergeData:
          """
          ## Check if dataframe is empty
          if df.empty:
-            print(f"No sites passed filtering for {output_name}.")
+            output = output_name.split("_")[0]
+            print(f"No sites passed filtering for {output}.")
             return
          
          ## Initialize class
@@ -217,16 +218,19 @@ class FilterTSV:
    def obtain_all_cols(self, df: pd.DataFrame, count_list: list[str]):
       """
       PURPOSE:
-      Collect BS/NBS count column names and store them in a dictionary.
+      Collect all replicate and BS/NBS count column names, 
+      then store them in a dictionary.
       ---
       EXAMPLE:
       Input:
          count_list = ["Deletions", "TotalCoverage"]
-      Output:
-         * BS Deletions
-         * BS TotalCoverage
-         * NBS Deletions
-         * NBS TotalCoverage
+      Example output:
+         * Rep1_Deletions_BS
+         * Rep1_TotalCoverage_BS
+         * Rep1_Deletions_NBS
+         * Rep1_TotalCoverage_NBS
+         * Rep2_Deletions_BS
+         etc.
       """
       all_cols = {}
       for treatment in ["BS", "NBS"]:
@@ -311,29 +315,34 @@ class FilterTSV:
       (rescue, wild-type, OR overexpression).
       ---
       FORMULA:
-      Use the formula (r + 1)/(n + 1), in which:
+      Use the formula (r + 1)/(n + 1), which controls for Type I error and prevents p = 0.
          * n = Total ADs in null distribution
          * r = Amount of ADs in null distribution that are ≥ AD rank in observed data
            ➜ np.searchsorted(): Returns integer index where observed AD would be 
               inserted into null dist, based on ascending rank
-      to control for Type I error rate and prevent p = 0.
       """
-      if df.empty:
-         return df
+      try:
+         if df.empty:
+            return df
+         
+         ## Calculate ADs
+         df = self.calc_AD(all_merged[output_name])
+         
+         ## Calculate empirical p-value
+         n = len(null_dist)
+         r = n - np.searchsorted(null_dist, df["ArcsineDiff"])
+         df["EmpiricalP"] = (r + 1) / (n + 1)
+         
+         ## Apply Benjamini-Hochberg (BH) multiple testing correction
+         ALPHA = 0.05
+         df["FDR"] = false_discovery_control(df["EmpiricalP"])
+         filtered_df = df[df["FDR"] <= ALPHA]
+         return filtered_df
       
-      ## Calculate ADs
-      df = self.calc_AD(all_merged[output_name])
-      
-      ## Calculate empirical p-value
-      n = len(null_dist)
-      r = n - np.searchsorted(null_dist, df["ArcsineDiff"])
-      df["EmpiricalP"] = (r + 1) / (n + 1)
-      
-      ## Apply Benjamini-Hochberg (BH) multiple testing correction
-      ALPHA = 0.05
-      df["FDR"] = false_discovery_control(df["EmpiricalP"])
-      filtered_df = df[df["FDR"] <= ALPHA]
-      return filtered_df
+      except Exception as e:
+         print(f"Failed to calculate BH-corrected p-values: {e}")
+         traceback.print_exc()
+         raise
    
    def filter_by_arcsine(
       self, all_merged: dict, 
@@ -347,6 +356,8 @@ class FilterTSV:
       1. Treat NoDox PUS7KO dataset as null distribution and calculate
          arcsine difference in proportions (test statistic) for each
          UNUAR site.
+         * Convert resulting dataframe to array sorted in ascending order, so that
+           each UNUAR site has a corresponding rank according to their index.
       2. For each of the models listed below (b-d):
          * Open up their corresponding dataframe.
          * Calculate the AD test statistics.
@@ -365,12 +376,12 @@ class FilterTSV:
          mergedata = MergeData()
          
          for location in ["Cyto", "Nuc"]:
-            ## Sort null distribution in asecending order of ADs
+            ## Sort null distribution in ascending order of ADs
             # (a) Null distribution
             null_name = f"NoDox-7KO-{location}"
             knockout_df = self.calc_AD(all_merged[null_name])
             knockout_df.to_csv(
-               final_dir/f"{method}/{location}/{null_name}_arcsine.tsv", 
+               final_dir/f"{method}/{location}/{null_name}_{method}.tsv", 
                sep = "\t", 
                index = False
             )
@@ -383,13 +394,13 @@ class FilterTSV:
                filtered_df = self.convert_AD_to_pval(output_name, all_merged, null_dist)
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}_arcsine", 
+                  f"{method}/{location}/{output_name}_{method}", 
                   gene_dict,
                   mane_dict
                )
                
       except Exception as e:
-         print(f"Failed to filter UNUAR sites by converting ADs to BH-corrected p-values: {e}")
+         print(f"Failed to filter UNUAR sites by comparing ADs to null distribution: {e}")
          traceback.print_exc()
          raise
       
@@ -441,7 +452,7 @@ class FilterTSV:
       fwd = df[df["Strand"] == "+"]
       rev = df[df["Strand"] == "-"]
       
-      ## Adjust p-value calculate based on which strand UNUAR site is on
+      ## Adjust p-value calculation based on which strand UNUAR site is on
       all_strands = []
       for df, strand in zip([fwd, rev], ["+", "-"]):
          fisher_cols = [
@@ -456,7 +467,7 @@ class FilterTSV:
             fisher_cols[0] = "all_bs_a"    # BS
             fisher_cols[2] = "all_nbs_a"   # NBS
          
-         ## Create copy of df and Filter out NA values in fisher_cols
+         ## Create copy of df and filter out NA values in fisher_cols
          df_copy = df.dropna(subset = fisher_cols)
          
          ## Reshape columns into 2x2 tables, then calculate p-values
@@ -465,7 +476,7 @@ class FilterTSV:
             fisher_exact(table, alternative = "less")[1] 
             for table in array
          ]
-         df_copy["Pvalue"] = pvals
+         df_copy["FisherP"] = pvals
          all_strands.append(df_copy)
          
       ## Combine data from both strands back into one dataframe
@@ -480,12 +491,12 @@ class FilterTSV:
    ):
       """
       PURPOSE:
-      Filter UNUAR sites by p-value.
-      1. Filter out sites with <20 BS and NBS reads pooled across all replicates. 
-      2. Set-up 2x2 table of pooled deletion and T/A counts for each UNUAR site.
+      Filter UNUAR sites by Fisher's Exact Test.
+      1. Filter out sites with <20 BS or NBS reads pooled across all replicates. 
+      2. Set-up 2x2 table of pooled deletion and T or A counts for each UNUAR site.
          * For sites on fwd strand, use T counts.
          * For sites on rev strand, use A counts.
-      3. Run Fisher's Exact test to obtain p-values, and filter for p <= 0.0001.
+      3. Run Fisher's Exact test to obtain p-values, and filter for p ≤ 0.0001.
       4. Filter out sites in Rescue, WT, and OE dataframes that were significant
          in the PUS7KO dataframe.
       """
@@ -501,38 +512,37 @@ class FilterTSV:
                
                if model_type == "NoDox-7KO":
                   # Filter by p-value
-                  knockout_df = df_pval[df_pval["Pvalue"] <= ALPHA]
+                  knockout_df = df_pval[df_pval["FisherP"] <= ALPHA]
                   
                   # Do not obtain genes or MANE transcripts for null distribution
                   knockout_df.to_csv(
-                     final_dir/f"{method}/{location}/{output_name}_fisher.tsv", 
+                     final_dir/f"{method}/{location}/{output_name}_{method}.tsv", 
                      sep = "\t", 
                      index = False
                   )
                   continue
                
-               else:
-                  # Filter by p-value
-                  filtered_df = df_pval[df_pval["Pvalue"] <= ALPHA]
-                  print(f"Dataframe: {model_type}")
-                  print(f"Rows after p-value filtering: {len(filtered_df)}")
-                  
-                  # Filter out sites that were significant in null (NoDox-7KO)
-                  knockout_df = pd.read_csv(
-                     final_dir/f"{method}/{location}/NoDox-7KO-{location}_fisher.tsv", 
-                     sep = "\t"
-                  )
-                  filtered_df = pd.merge(
-                     filtered_df, knockout_df[selected_colnames],
-                     on = selected_colnames,
-                     how = "left_anti"
-                  )
-                  print(f"Rows after left anti-join: {len(filtered_df)}\n")
+               # Filter by p-value
+               filtered_df = df_pval[df_pval["FisherP"] <= ALPHA]
+               print(f"Dataframe: {model_type}")
+               print(f"Rows after p-value filtering: {len(filtered_df)}")
+               
+               # Filter out sites that were significant in null (NoDox-7KO)
+               knockout_df = pd.read_csv(
+                  final_dir/f"{method}/{location}/NoDox-7KO-{location}_{method}.tsv", 
+                  sep = "\t"
+               )
+               filtered_df = pd.merge(
+                  filtered_df, knockout_df[selected_colnames],
+                  on = selected_colnames,
+                  how = "left_anti"
+               )
+               print(f"Rows after left anti-join: {len(filtered_df)}\n")
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}_fisher", 
+                  f"{method}/{location}/{output_name}_{method}", 
                   gene_dict,
                   mane_dict
                )
@@ -591,7 +601,7 @@ def main(method: str):
       )
       
       ## Convert Gene:MANETranscript columns to lookup dictionary
-      mane_dict = dict(zip(filtered_mane_df["symbol"], filtered_mane_df["RefSeq_nuc"])) 
+      mane_dict = dict(zip(filtered_mane_df["symbol"], filtered_mane_df["RefSeq_nuc"]))
    
       """
       PART III:
@@ -635,13 +645,13 @@ def main(method: str):
          )
          
       elif method == "fisher":
-         # (b) Run Fisher's Exact Test
+         # (b) Filter by Fisher's Exact Test
          filtertsv.filter_by_fisher(
             all_merged, method, gene_dict, mane_dict
          )
          
       elif method == "both":
-         # (c) Run both
+         # (c) Run both separately
          filtertsv.filter_by_arcsine(
             all_merged, method, gene_dict, mane_dict
          )
@@ -658,18 +668,17 @@ if __name__ == "__main__":
    ## Add arguments
    parser = argparse.ArgumentParser(
       description = (
-         "Filter datasets with (i) PUS7KO null distribution or "
-         "(ii) Fisher's Exact Test to identify modified sites."
+         "Filter datasets with (i) arcsine differences from PUS7KO (null) distribution "
+         "or (ii) Fisher's Exact Test to identify modified sites."
       )
    )
    parser.add_argument(
       "--method", 
-      choices = ["both", "arcsine", "fisher"], 
+      choices = ["arcsine", "fisher", "both"], 
       default = "both",
       help = (
          "Specify statistical method for filtering sites: "
-         "(i) arcsine = Filter sites by calculated p-values "
-         "from null distribution of arcsine differences; "
+         "(i) arcsine = Filter sites by arcsine differences from null distribution; "
          "(ii) fisher = Filter by p-values from Fisher's Exact Test; "
          "(iii) both = Run both methods. "
          "Default is both."
