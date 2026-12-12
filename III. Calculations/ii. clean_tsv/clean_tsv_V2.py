@@ -321,12 +321,11 @@ class FilterTSV:
            ➜ np.searchsorted(): Returns integer index where observed AD would be 
               inserted into null dist, based on ascending rank
       """
-      try:
-         if df.empty:
-            return df
-         
+      try:         
          ## Calculate ADs
          df = self.calc_AD(all_merged[output_name])
+         if df.empty:
+            return df
          
          ## Calculate empirical p-value
          n = len(null_dist)
