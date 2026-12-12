@@ -329,7 +329,18 @@ class FilterTSV:
          ## Apply Benjamini-Hochberg (BH) multiple testing correction
          ALPHA = 0.05
          df["FDR"] = false_discovery_control(df["EmpiricalP"])
+         print(f">> Current dataframe: {output_name}")
+         print(
+            f">> Significant sites before BH correction: "
+            f"{len(filtered_df[filtered_df["EmpiricalP"] <= ALPHA])}"
+         )
+         
          filtered_df = df[df["FDR"] <= ALPHA]
+         print(
+            f">> Significant sites after BH correction: "
+            f"{len(filtered_df)}"
+         )
+         
          return filtered_df
       
       except Exception as e:
@@ -526,8 +537,8 @@ class FilterTSV:
                
                # Filter by p-value
                filtered_df = df_pval[df_pval["FisherP"] <= ALPHA]
-               print(f">> Current dataframe: {model_type}")
-               print(f">> Rows after Fisher p-value filtering: {len(filtered_df)}")
+               print(f">> Current dataframe: {output_name}")
+               print(f">> Significant sites after Fisher p-value filtering: {len(filtered_df)}")
                
                # Filter out sites that were significant in null (NoDox-7KO)
                knockout_df = pd.read_csv(
@@ -548,7 +559,7 @@ class FilterTSV:
                   )
                   return
                
-               print(f">> Rows after left anti-join: {len(filtered_df)}\n")
+               print(f">> Significant sites after left anti-join: {len(filtered_df)}\n")
                
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
