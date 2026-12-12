@@ -380,7 +380,7 @@ class FilterTSV:
             null_name = f"NoDox-7KO-{location}"
             knockout_df = self.calc_AD(all_merged[null_name])
             knockout_df.to_csv(
-               final_dir/f"{method}/{location}/{null_name}_{method}.tsv", 
+               final_dir/f"{method}/{location}/{null_name}_arcsine.tsv", 
                sep = "\t", 
                index = False
             )
@@ -393,7 +393,7 @@ class FilterTSV:
                filtered_df = self.convert_AD_to_pval(output_name, all_merged, null_dist)
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}_{method}", 
+                  f"{method}/{location}/{output_name}_arcsine", 
                   gene_dict,
                   mane_dict
                )
@@ -515,7 +515,7 @@ class FilterTSV:
                   
                   # Do not obtain genes or MANE transcripts for null distribution
                   knockout_df.to_csv(
-                     final_dir/f"{method}/{location}/{output_name}_{method}.tsv", 
+                     final_dir/f"{method}/{location}/{output_name}_fisher.tsv", 
                      sep = "\t", 
                      index = False
                   )
@@ -528,7 +528,7 @@ class FilterTSV:
                
                # Filter out sites that were significant in null (NoDox-7KO)
                knockout_df = pd.read_csv(
-                  final_dir/f"{method}/{location}/NoDox-7KO-{location}_{method}.tsv", 
+                  final_dir/f"{method}/{location}/NoDox-7KO-{location}_fisher.tsv", 
                   sep = "\t"
                )
                filtered_df = pd.merge(
@@ -541,7 +541,7 @@ class FilterTSV:
                ## Obtain genes and MANE transcripts for modified sites
                mergedata.clean_tsv(
                   filtered_df, 
-                  f"{method}/{location}/{output_name}_{method}", 
+                  f"{method}/{location}/{output_name}_fisher", 
                   gene_dict,
                   mane_dict
                )
