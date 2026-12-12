@@ -28,14 +28,15 @@ class SearchDB:
       Obtain dictionary enclosed in a list.
          * Example: {"RB1": True, "LPAR6": False}
       """
-      all_transcripts = transcripts_str.split(", ")
+      ## Strip version number from associated transcripts
+      assoc_transcripts = [t.split(".")[0] for t in transcripts_str.split(",")]
       all_mane_dict = all_mane_transcripts[0] # This will only ever have 1 item (the dict)
       checked_dict = {}
       
       for gene in all_mane_dict.keys():
-         transcript = all_mane_dict[gene]
-         if transcript is not None:
-            checked_dict[gene] = (transcript in all_transcripts)
+         mane_transcript = all_mane_dict.get(gene)
+         if mane_transcript is not None:
+            checked_dict[gene] = (mane_transcript in assoc_transcripts)
          else:
             checked_dict[gene] = None
             
@@ -108,10 +109,10 @@ class MergeData:
       try: 
          """
          PURPOSE:
-         Add columns to filtered dataframe:
-            * List all genes associated with transcripts at UNUAR site.
-            * Identify MANE transcript for each gene.
-            * Determine if MANE transcript is in list of associated transcripts.
+         Add these columns to the filtered dataframe:
+            * (a) List of genes associated with transcripts at UNUAR site
+            * (b) Dictionary of MANE transcripts for each gene
+            * (c) Boolean check to see if MANE transcript is in transcript list
          Afterwards, output as TSV.
          """
          ## Check if dataframe is empty
@@ -122,7 +123,11 @@ class MergeData:
          ## Initialize class
          searchdb = SearchDB()
          
-         ## Load in dataframe for MANE transcripts
+         """
+         PART I: 
+         Dataframe for MANE transcripts
+         """
+         ## Load in data from existing file
          mane_df = (
             pd.read_csv(
                Path(
@@ -132,16 +137,31 @@ class MergeData:
                sep = "\t"
             )
          )
-         filtered_mane_df = mane_df[mane_df["MANE_status"] == "MANE Select"]
+         
+         ## (i) Ensure only MANE transcripts are kept
+         ## (ii) Strip version numbers from transcripts
+         filtered_mane_df = (
+            mane_df
+            .loc[mane_df["MANE_status"] == "MANE Select", "RefSeq_nuc"]
+            .str.replace(r"\.\d+$", "", regex = True)
+         )
+         
+         ## Convert Gene:Transcript columns to lookup dictionary
          mane_dict = dict(zip(filtered_mane_df["symbol"], filtered_mane_df["RefSeq_nuc"])) 
          
-         ## Obtain all associated genes and MANE transcripts
+         """
+         PART II: 
+         Obtain all associated genes and MANE transcripts
+         """
+         ## (a) List of genes associated with transcripts at UNUAR site
          df["AllAssocGenes"] = df["AllAssocTranscripts"].map(
             lambda x: searchdb.obtain_all_genes(gene_dict, x)
-         )        
+         )
+         ## (b) Dictionary of MANE transcripts for each gene
          df["MANETranscripts"] = df["AllAssocGenes"].map(
             lambda x: searchdb.obtain_mane(mane_dict, x)
          )
+         ## (c) Boolean check to see if MANE transcript is in transcript list
          df["SiteInMANE"] = [
             searchdb.check_site_in_mane(x, y)
             for x, y in zip(df["AllAssocTranscripts"], df["MANETranscripts"])
