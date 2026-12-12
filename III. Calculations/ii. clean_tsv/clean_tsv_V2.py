@@ -378,7 +378,7 @@ class FilterTSV:
       try:
          ## Initialize class
          mergedata = MergeData()
-         print("METHOD: arcsine\n")
+         print("\nMETHOD: arcsine")
          
          for location in ["Cyto", "Nuc"]:
             ## Sort null distribution in ascending order of ADs
@@ -401,7 +401,7 @@ class FilterTSV:
                ## Return early if dataframe is empty
                if filtered_df.empty:
                   print(
-                     f"\n(!) No sites passed filtering for {output_name}.\n"
+                     f"(!) No sites passed filtering for {output_name}.\n"
                   )
                   continue
                
@@ -517,7 +517,7 @@ class FilterTSV:
          ## Initialize class
          mergedata = MergeData()
          ALPHA = 0.0001
-         print("METHOD: fisher\n")
+         print("\nMETHOD: fisher")
          
          for location in ["Cyto", "Nuc"]:
             for model_type in ["NoDox-7KO", "Dox-7KO", "NoDox-WT", "Dox-WT"]:
@@ -555,7 +555,7 @@ class FilterTSV:
                ## Return early if dataframe is empty
                if filtered_df.empty:
                   print(
-                     f"\n(!) No sites passed filtering for {output_name}.\n"
+                     f"(!) No sites passed filtering for {output_name}.\n"
                   )
                   continue
                
