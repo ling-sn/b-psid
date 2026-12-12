@@ -65,6 +65,8 @@ class SearchDB:
             mane_transcript = mane_dict.get(gene)
             if mane_transcript:
                all_combos[gene] = mane_transcript
+            else:
+               all_combos[gene] = None
             
          return [all_combos]
       
@@ -604,22 +606,22 @@ def main(method: str, email: str):
       if method == "cutoff":
          # (a) Filter by 95th percentile from null (PUS7KO) distribution
          filtertsv.filter_by_null_cutoff(
-            all_merged, method, gene_dict, mane_dict
+            all_merged.copy(), method, gene_dict, mane_dict
          )
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
          filtertsv.filter_by_fisher(
-            all_merged, method, gene_dict, mane_dict
+            all_merged.copy(), method, gene_dict, mane_dict
          )
          
       elif method == "both":
          # (c) Run both
          filtertsv.filter_by_null_cutoff(
-            all_merged, method, gene_dict, mane_dict
+            all_merged.copy(), method, gene_dict, mane_dict
          )
          filtertsv.filter_by_fisher(
-            all_merged, method, gene_dict, mane_dict
+            all_merged.copy(), method, gene_dict, mane_dict
          )
 
    except Exception as e:
