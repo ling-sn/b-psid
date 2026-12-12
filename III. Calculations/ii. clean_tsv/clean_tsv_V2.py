@@ -69,6 +69,7 @@ class SearchDB:
          all_combos = {}
          
          ## Iterate through each gene to obtain all associated MANE transcripts
+         condition = mane_df["symbol"] == gene_name & mane_df["MANE_status"] == "MANE Select"
          all_genes = genes_str.split(", ")
          for gene_name in all_genes:
             mane_transcript = (
@@ -90,7 +91,7 @@ class SearchDB:
          raise
    
    def obtain_all_genes(
-      self, gtf_df: str, 
+      self, gene_dict: dict, 
       transcripts_str: str
    ) -> str:
       """
@@ -103,9 +104,7 @@ class SearchDB:
          all_transcripts = transcripts_str.split(", ")
          all_genes = []
          for transcript in all_transcripts:
-            gene_name = (
-               gtf_df.loc[gtf_df["transcript_id"] == transcript, "gene"].iloc[0]
-            )
+            gene_name = gene_dict[transcript]
 
             if not gene_name in all_genes:
                all_genes.append(gene_name)
@@ -122,7 +121,7 @@ class MergeData:
    def clean_tsv(
       self, df: pd.DataFrame, 
       output_name: str,
-      gtf_df: pd.DataFrame,
+      gene_dict: dict,
       final_dir: Path
    ):
       try: 
@@ -148,7 +147,8 @@ class MergeData:
          with concurrent.futures.ThreadPoolExecutor(max_workers = threads) as executor:
             df["AllAssocGenes"] = list(
                executor.map(
-                  partial(searchdb.obtain_all_genes, gtf_df), # Lock in gtf_df so it's not looped over
+                  searchdb.obtain_all_genes, 
+                  gene_dict,
                   df["AllAssocTranscripts"]
                )
             )
@@ -339,7 +339,7 @@ class FilterTSV:
    def filter_by_null_cutoff(
       self, all_merged: dict, 
       method: str,
-      gtf_df: pd.DataFrame,
+      gene_dict: dict,
       final_dir: Path
    ):
       """
@@ -385,7 +385,7 @@ class FilterTSV:
                mergedata.clean_tsv(
                   filtered_df, 
                   f"{method}/{location}/{output_name}_cutoff", 
-                  gtf_df,
+                  gene_dict,
                   final_dir
                )
                
@@ -477,7 +477,7 @@ class FilterTSV:
       self, all_merged: dict,
       selected_colnames: list[str],
       method: str,
-      gtf_df: pd.DataFrame,
+      gene_dict: dict,
       final_dir: Path 
    ):
       """
@@ -535,7 +535,7 @@ class FilterTSV:
                mergedata.clean_tsv(
                   filtered_df, 
                   f"{method}/{location}/{output_name}_fisher", 
-                  gtf_df, 
+                  gene_dict, 
                   final_dir
                )
          
@@ -564,7 +564,7 @@ def main(method: str, email: str):
       for dirname in [final_dir, cyto_dir, nuc_dir]:
          dirname.mkdir(exist_ok = True, parents = True)
    
-      ## Load in GTF dataframe with gene information
+      ## Load in GTF dataframe for genes
       gtf_df = (
          pr.read_gtf(
             Path(
@@ -573,6 +573,9 @@ def main(method: str, email: str):
             )
          ).df
       )
+      gene_dict = dict(zip(gtf_df["transcript_id"], gtf_df["gene"])) 
+      
+      ## Load in dataframe for MANE transcripts
    
       ## Merge dataframes
       all_merged = {}
@@ -606,22 +609,22 @@ def main(method: str, email: str):
       if method == "cutoff":
          # (a) Filter by 95th percentile from null (PUS7KO) distribution
          filtertsv.filter_by_null_cutoff(
-            all_merged, method, gtf_df, final_dir
+            all_merged, method, gene_dict, final_dir
          )
          
       elif method == "fisher":
          # (b) Run Fisher's Exact Test
          filtertsv.filter_by_fisher(
-            all_merged, selected_colnames, method, gtf_df, final_dir
+            all_merged, selected_colnames, method, gene_dict, final_dir
          )
          
       elif method == "both":
          # (c) Run both
          filtertsv.filter_by_null_cutoff(
-            all_merged, method, gtf_df, final_dir
+            all_merged, method, gene_dict, final_dir
          )
          filtertsv.filter_by_fisher(
-            all_merged, selected_colnames, method, gtf_df, final_dir
+            all_merged, selected_colnames, method, gene_dict, final_dir
          )
 
    except Exception as e:
