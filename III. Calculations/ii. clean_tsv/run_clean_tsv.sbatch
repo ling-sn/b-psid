@@ -4,8 +4,8 @@
 #SBATCH --mail-type=BEGIN,END,FAIL
 #SBATCH --output=CLEAN_%u_%A_%a.out
 #SBATCH --account=cweidman99
-#SBATCH --time=30:00
-#SBATCH --mem=30000m
+#SBATCH --time=5:00
+#SBATCH --mem=5000m
 #SBATCH --partition=standard
 #SBATCH --ntasks-per-node=1
 #SBATCH --nodes=1
