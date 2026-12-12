@@ -332,7 +332,7 @@ class FilterTSV:
          print(f">> Current dataframe: {output_name}")
          print(
             f">> Significant sites before BH correction: "
-            f"{len(filtered_df[filtered_df["EmpiricalP"] <= ALPHA])}"
+            f"{len(df[df['EmpiricalP'] <= ALPHA])}"
          )
          
          filtered_df = df[df["FDR"] <= ALPHA]
