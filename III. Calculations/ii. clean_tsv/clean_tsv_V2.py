@@ -118,13 +118,7 @@ class MergeData:
             * (b) Dictionary of MANE transcripts for each gene
             * (c) Boolean check to see if MANE transcript is in transcript list
          Afterwards, output as TSV.
-         """
-         ## Check if dataframe is empty
-         if df.empty:
-            output = output_name.split("_")[0]
-            print(f"\n>> No sites passed filtering for {output}.\n")
-            return
-         
+         """         
          ## Initialize class
          searchdb = SearchDB()
          
@@ -391,6 +385,15 @@ class FilterTSV:
             for model_type in ["Dox-7KO", "NoDox-WT", "Dox-WT"]:
                output_name = f"{model_type}-{location}"
                filtered_df = self.convert_AD_to_pval(output_name, all_merged, null_dist)
+               
+               ## Return early if dataframe is empty
+               if filtered_df.empty:
+                  print(
+                     f"\n>> No sites passed filtering for {output_name} "
+                     f"(method: {method}).\n"
+                  )
+                  return
+               
                mergedata.clean_tsv(
                   filtered_df, 
                   f"{method}/{location}/{output_name}_arcsine", 
@@ -536,6 +539,15 @@ class FilterTSV:
                   on = selected_colnames,
                   how = "left_anti"
                )
+               
+               ## Return early if dataframe is empty
+               if filtered_df.empty:
+                  print(
+                     f"\n>> No sites passed filtering for {output_name} "
+                     f"(method: {method}).\n"
+                  )
+                  return
+               
                print(f">> Rows after left anti-join: {len(filtered_df)}\n")
                
                ## Obtain genes and MANE transcripts for modified sites
