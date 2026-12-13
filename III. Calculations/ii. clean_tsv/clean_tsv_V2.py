@@ -328,7 +328,7 @@ class FilterTSV:
          ## Apply Benjamini-Hochberg (BH) multiple testing correction
          ALPHA = 0.05
          df["FDR"] = false_discovery_control(df["EmpiricalP"])
-         print(f"\n>> Current dataframe: {output_name}")
+         print(f"\nCurrent dataframe: {output_name}")
          print(
             f">> Total sites tested: "
             f"{len(df)}"
@@ -541,7 +541,7 @@ class FilterTSV:
                
                # Filter by p-value
                filtered_df = df_pval[df_pval["FisherP"] <= ALPHA]
-               print(f"\n>> Current dataframe: {output_name}")
+               print(f"\nCurrent dataframe: {output_name}")
                print(f">> Total sites tested: {len(df_pval)}")
                print(f">> Significant sites after Fisher p-value filtering: {len(filtered_df)}")
                
