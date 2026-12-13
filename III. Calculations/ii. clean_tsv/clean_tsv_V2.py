@@ -725,4 +725,4 @@ if __name__ == "__main__":
    
    print("Cleaning TSV files...")
    main(args.method)
-   print("Process finished.")
+   print("\nProcess finished.")
