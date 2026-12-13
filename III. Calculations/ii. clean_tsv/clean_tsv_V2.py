@@ -574,7 +574,7 @@ class FilterTSV:
                )
          
       except Exception as e:
-         print(f"Failed to filter UNUAR sites by Fisher's Exact Test: {e}")
+         print(f"Failed to filter UNUAR sites with Fisher's Exact Test: {e}")
          traceback.print_exc()
          raise
       
