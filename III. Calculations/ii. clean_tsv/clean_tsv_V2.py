@@ -330,7 +330,7 @@ class FilterTSV:
          df["FDR"] = false_discovery_control(df["EmpiricalP"])
          print(f"\n>> Current dataframe: {output_name}")
          print(
-            f">> Total sites before BH correction: "
+            f">> Total sites tested: "
             f"{len(df)}"
          )
          print(
@@ -542,7 +542,7 @@ class FilterTSV:
                # Filter by p-value
                filtered_df = df_pval[df_pval["FisherP"] <= ALPHA]
                print(f"\n>> Current dataframe: {output_name}")
-               print(f">> Total sites before Fisher p-value filtering: {len(df_pval)}")
+               print(f">> Total sites tested: {len(df_pval)}")
                print(f">> Significant sites after Fisher p-value filtering: {len(filtered_df)}")
                
                # Filter out sites that were significant in null (NoDox-7KO)
