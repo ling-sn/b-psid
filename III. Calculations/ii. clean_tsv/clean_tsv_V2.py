@@ -286,7 +286,7 @@ class FilterTSV:
       
       """
       PART II:
-      Sort dataframe by AD (highest -> lowest)
+      Sort dataframe by AD
       """
       sorted_df = (
          df.dropna(subset = ["ArcsineDiff"])
