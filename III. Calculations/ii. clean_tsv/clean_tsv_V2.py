@@ -240,7 +240,7 @@ class FilterTSV:
       return all_cols
    
    """ 
-   METHOD 1: FILTER BY CUTOFF
+   METHOD #1: FILTER BY ARCSINE DIFFERENCES
    """
    def arcsin_transform(self, number: float):
       return np.arcsin(np.sqrt(number))
