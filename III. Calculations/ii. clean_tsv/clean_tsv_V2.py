@@ -310,7 +310,7 @@ class FilterTSV:
       FORMULA:
       Use the formula (r + 1)/(n + 1), which controls for Type I error and prevents p = 0.
          * n = Total ADs in null distribution
-         * r = Amount of ADs in null distribution that are ≥ AD rank in observed data
+         * r = Amount of ADs in null distribution that are ≥ than the AD in observed data
            ➜ np.searchsorted(): Returns integer index where observed AD would be 
               inserted into null dist, based on ascending rank
       """
