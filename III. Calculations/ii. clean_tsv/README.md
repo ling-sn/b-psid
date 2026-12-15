@@ -106,7 +106,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
 
 ### Fisher's Exact Test
-<img src="https://github.com/user-attachments/assets/1daa2ebb-9dcd-46d3-88b8-2bb7bac28ecf" width="250"/>
+<img src="https://github.com/user-attachments/assets/99c5e2a5-422c-4c3f-afcf-a12a6e204550" width="250"/>
 
 * Fisher's Exact Test uses a 2x2 frequency table to evaluate if there is a significant difference between the proportion of BS and NBS deletions for a given UNUAR site.
   * The amount of T bases* in BS samples were used as the critical value to test if deletions were higher in BS samples. As such, a "less-than" hypothesis test was conducted since in BS samples, we'd expect T base counts to be minimized.
