@@ -30,7 +30,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
        
 2. Filter merged dataframes for significantly modified sites based on the statistical method chosen by the user. Both methods test for the same thing, namely, if the proportion of bisulfite (BS) deletions significantly differs from the proportion of non-bisulfite (NBS) deletions for a particular UNUAR site. In high-confidence modified sites, we'd expect this to be the case.
    * Options for user input in SBATCH:
-     * `--method arcsine` = Calculate arcsine difference test statistic for all UNUAR sites, then convert these test statistics to $p$-values when compared against the null distribution. Filter for sites $p \le 0.05$ after Benjamini-Hochberg correction.
+     * `--method arcsine` = Calculate arcsine difference test statistic for all UNUAR sites, then convert these test statistics to $p$-values after comparing them against the null distribution. Filter for sites $p \le 0.05$ after Benjamini-Hochberg correction.
        * See "Arcsine difference" section for more information.
      * `--method fisher` = Use Fisher's Exact Test to reshape pooled BS and NBS counts into 2x2 tables, then calculate $p$-values and filter sites for $p \le 0.0001$ (Zhang et al., 522).
        * See "Fisher's Exact Test" section for more information.
