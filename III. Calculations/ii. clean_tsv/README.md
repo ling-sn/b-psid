@@ -28,7 +28,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
      | NoDox-WT | WT | Wild-type samples. |
      | Dox-WT | OE | Wild-type samples with PUS7 overexpression; expect modification rates to be higher than all previous models. |
        
-2. Filter merged dataframes for significantly modified sites based on the statistical method chosen by the user. Both methods test for the same thing, namely, if the proportion of bisulfite (BS) deletions significantly differs from the proportion of non-bisulfite (NBS) deletions for a particular UNUAR site. In high-confidence modified sites, we'd expect this to be the case.
+2. Filter merged dataframes for significantly modified sites based on the statistical method chosen. Both methods test for the same thing, namely, if the proportion of bisulfite (BS) deletions significantly differs from the proportion of non-bisulfite (NBS) deletions for a particular UNUAR site. In high-confidence modified sites, we'd expect this to be the case.
    * Options for user input in SBATCH:
      * `--method arcsine` = Calculate arcsine difference test statistic for all UNUAR sites, then convert these test statistics to $p$-values after comparing them against the null distribution. Filter sites for $p \le 0.05$ after Benjamini-Hochberg correction. 
        ##### See "[Arcsine difference](http://github.com/ling-sn/b-psid/tree/main/III.%20Calculations/ii.%20clean_tsv#arcsine-difference)" section for more information.
@@ -105,13 +105,18 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 ### Fisher's Exact Test
 <img src="https://github.com/user-attachments/assets/1daa2ebb-9dcd-46d3-88b8-2bb7bac28ecf" width="250"/>
 
-* Fisher's Exact Test was used to determine if bisulfite modifications at each UNUAR site were significant at $p \le 10^{-4}$ (_Zhang et al., 522_).
-  * For each site, we used frequency counts in a 2x2 table (see above) to determine if there were significant differences between $\color{#699271} \verb|%| \textbf{ deletions in BS}$ vs. $\color{#B4584E}\verb|%|\textbf{ deletions in NBS}$. Specifically, was there a significantly higher proportion of deletions, and thus modifications, in the BS-treated sample?
-  * The critical value was the amount of T bases in the BS sample.
-    * As such, the test was in the "less-than" direction because we wanted to minimize T bases and implicitly maximize deletions in those samples.
-* For sites on the reverse strand (-), T bases were counted as A bases.
-  * If a site was on the reverse strand, the A count was used for the test.
-  * If a site was on the forward strand, the T count was used for the test.
+* Fisher's Exact Test uses a 2x2 frequency table to evaluate if there is a significant difference between the proportion of BS and NBS deletions for a given UNUAR site.
+  * The amount of T bases* in BS samples were used as the critical value to test if deletions were higher in BS samples. As such, a "less-than" hypothesis test was conducted since in BS samples, we'd expect T base counts to be minimized.
+    ##### \*T bases were used for UNUAR sites on the forward strand, while A bases were used for sites on the reverse strand.
+
+* In order to use Fisher's Exact Test to filter for high-confidence modified sites:
+  1. For each UNUAR site, pool BS and NBS counts across replicate for T bases, A bases, and deletions.
+     * Filter out rows where total BS or NBS reads are < 20, in which total reads are defined as the sum of all bases and deletions.
+  2. Set up 2x2 tables for pooled reads.
+  3. Run Fisher's Exact Test to obtain $p$-values, and filter sites for $p \le$ 0.0001 (_Zhang et al., 522_).
+     * Obtain significant sites in null data (PUS7KO) and observed data (Rescue, WT, and OE).
+  5. Filter out sites in observed data that were significant in the null using an anti-left join.
+     * If an anti-left join is used to merge dataframes (A, B), the only rows kept in A are rows that weren't in B.
 
 ---
 
