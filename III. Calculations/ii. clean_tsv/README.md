@@ -44,7 +44,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
    * Boolean values indicating whether each MANE transcript is in the current list of associated transcripts
    ##### See "[Database lookup](https://github.com/ling-sn/b-psid/tree/main/III.%20Calculations/ii.%20clean_tsv#database-lookup)" section for more information.
 
-4. Output final dataframe as 📄 `.tsv`.
+4. Output final dataframe as TSV.
    * Corresponding SLURM `.out` file will contain a summary of dataframe sizes before and after filtering.
 
 ### Instructions
@@ -85,12 +85,12 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
   * Advantages of the AD test statistic:
     * It is suitable when analyzing rare events, which are sparse and often result in a dataset with many 0 counts (_Kuss, 1102_).
-    * As a result, it is more robust than ratio measures, which are unstable when data is sparse or NBS reads have no deletions ($p_0 = 0$). In such cases, rate ratios could be adjusted using continuity correction, but this would produce arbitrary estimates.
+    * As a result, it is more robust compared to ratio measures, which are unstable when data is sparse or NBS reads have no deletions ($p_0 = 0$). In such cases, rate ratios could be adjusted using continuity correction, but this would produce arbitrary estimates.
     * ADs avoid this problem entirely because they are defined when $p_0 = 0$. However, they still require total BS and NBS reads to be non-zero, so the pipeline addresses this by enforcing a min. threshold of ≥ 20 BS and NBS reads.
 
   * Misc:
-    * It is difficult to directly interpret AD values. Regardless, a positive sign generally means that the BS ratio is higher than the NBS ratio, and vice versa.
-    * Sites with AD values of `None` are dropped, which could occur if the (i) denominator of either ratio is 0 or (ii) min. threshold of BS and NBS reads is not met.
+    * It is difficult to directly interpret AD values. Regardless, a positive sign generally means that the BS deletion rate is higher than the NBS deletion rate, and vice versa.
+    * Sites with AD values of `None` are dropped, which could occur if the (i) denominator of either deletion rate is 0 and/or (ii) the min. threshold of BS and NBS reads is not met.
     
 * In order to use ADs to filter for high-confidence modified sites:
   1. Calculate ADs for null (PUS7KO) and observed data (Rescue, WT, or OE).
@@ -119,7 +119,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
   3. Run Fisher's Exact Test to obtain $p$-values, and filter sites for $p \le$ 0.0001 (_Zhang et al., 522_).
      * Obtain significant sites in null data (PUS7KO) and observed data (Rescue, WT, and OE).
   5. Filter out sites in observed data that were significant in the null using an anti-left join.
-     * If an anti-left join is used to merge dataframes (A, B), the only rows kept in A are rows that weren't in B.
+     * **Example:** If an anti-left join is used to merge dataframes (A, B), the only rows kept in A are rows that weren't in B.
 
 
 ### Database lookup
@@ -133,14 +133,14 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
        * The `pyranges` library is used to read in the GTF file as a Pandas dataframe.
      * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/GCF_000001405.40_GRCh38.p14_transcripts.gtf`, but can be manually redownloaded from this GitHub if missing.
   2. NCBI MANE transcript lookup by gene ➜ `MANE.GRCh38.v1.5.summary.txt.gz`
-     * Sourced from NCBI's online FTP, [/refseq/MANE/MANE_human/current](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/). (_Access date: December 14, 2026_)
+     * Sourced from NCBI's online FTP: [/refseq/MANE/MANE_human/current](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/). (_Access date: December 14, 2026_)
      * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/MANE.GRCh38.v1.5.summary.txt`, but can be manually redownloaded from this GitHub if missing.
       
 * In order to produce the final dataframe after site filtering, the following columns are created:
-  1. `AllAssocGenes` = Uses the GTF file to identify human genes associated with each UNUAR site's associated transcripts. 
+  1. `AllAssocGenes` = Uses the GTF file to identify human genes associated with each site's associated transcripts. 
   2. `MANETranscripts` = Uses the NCBI file to find MANE transcripts for each gene, and stores them in a dictionary.
-     * If no MANE transcript is found, the value `None` will be input.
-  3. `SiteInMANE` = Determines if each MANE transcript is in the list of associated transcripts for the UNUAR site.
+     * If no MANE transcript is found, the value `None` is input.
+  3. `SiteInMANE` = Determines if each MANE transcript is in the list of associated transcripts for the site.
      * Ignores version number of MANE transcript (_e.g._, NM_000321.3 will be treated like NM_000321).
        
 ---
