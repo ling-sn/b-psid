@@ -124,17 +124,26 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
 ### Database lookup
 * Database sources:
-  1. Human (GRCh38) gene lookup by transcript ➜ `GCF_000001405.40_GRCh38.p14_transcripts.gtf`
-     * This was obtained by converting the original GTF file from **permanent directory** to a transcript-only file:
+  1. Human (GRCh38) gene lookup by transcript ➜ **GCF_000001405.40_GRCh38.p14_transcripts.gtf**
+     * This was obtained by converting the original GTF file from
+       
+       `/nfs/turbo/umms-RNAlabDATA/Software/genome_indices/hisat2_hg38/hg38p14_tran/GCF_000001405.40_GRCh38.p14_genomic.gtf`
+     
+       to a transcript-only file:
        ```
        grep -v '^#' GCF_000001405.40_GRCh38.p14_genomic.gtf | awk -F'\t' 'NF == 9 && $3 == "transcript"' | tr -d '#' > GCF_000001405.40_GRCh38.p14_transcripts.gtf
        ```
        * This command filters out lines that start with # and keeps transcript-only lines.
        * The `pyranges` library is used to read in the GTF file as a Pandas dataframe.
-     * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/GCF_000001405.40_GRCh38.p14_transcripts.gtf`, but can be manually redownloaded from this GitHub if missing.
-  2. NCBI MANE transcript lookup by gene ➜ `MANE.GRCh38.v1.5.summary.txt.gz`
+     * This file is automatically accessed through its permanent directory below, but can be manually redownloaded from this GitHub if missing.
+       
+       `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/GCF_000001405.40_GRCh38.p14_transcripts.gtf`
+  
+  2. NCBI MANE transcript lookup by gene ➜ **MANE.GRCh38.v1.5.summary.txt.gz**
      * Sourced from NCBI's online FTP: [/refseq/MANE/MANE_human/current](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/). (_Access date: December 14, 2026_)
-     * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/MANE.GRCh38.v1.5.summary.txt`, but can be manually redownloaded from this GitHub if missing.
+     * This file is automatically accessed through its permanent directory below, but can be manually redownloaded from this GitHub if missing.
+       
+       `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/MANE.GRCh38.v1.5.summary.txt`
       
 * In order to produce the final dataframe after site filtering, the following columns are created:
   1. `AllAssocGenes` = Uses the GTF file to identify human genes associated with each site's associated transcripts. 
