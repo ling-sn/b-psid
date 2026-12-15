@@ -64,4 +64,3 @@ python3 run_cutadapt_fastp.py --input raw_fastqs --output trimmed_reads -C 2 -U 
 ---
 ### Citations
 * `run_cutadapt_fastp.py` by Chase Weidmann. If you have any questions, please reach out to [chaseaw](https://github.com/chaseaw).
-* Zhang, L., Ye, C., Ju, C., et al. (2023). BID-seq for transcriptome-wide quantitative sequencing of mRNA pseudouridine at base resolution. _Nature Protocols_, 19, 517-538. https://doi.org/10.1038/s41596-023-00917-5
