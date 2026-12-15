@@ -19,7 +19,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
      | NoDox-WT-Cyto | NoDox-WT-Nuc |
      | Dox-WT-Cyto | Dox-WT-Nuc |
 
-   * Overall, the same model frameworks are used for both Cyto and Nuc.
+   * Overall, the same model frameworks are used for both Cyto and Nuc files.
 
      | Filename | Shorthand | Meaning | 
      | --- | --- | --- | 
@@ -42,7 +42,6 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
    * Genes corresponding to associated transcripts
    * MANE transcripts corresponding to each gene
    * Boolean values indicating whether each MANE transcript is in the current list of associated transcripts
-     
    ##### See "Database lookup" section for more information.
 
 ### Instructions
@@ -82,7 +81,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
     ##### \* Reads are pooled across all replicates.
 
   * Advantages of the AD test statistic:
-    * It is suitable when analyzing rare events, which are sparse and often result in a dataset with many 0 counts **(CITATION)**.
+    * It is suitable when analyzing rare events, which are sparse and often result in a dataset with many 0 counts (_Kuss, 1102_).
     * As a result, it is more robust than ratio measures, which are unstable when data is sparse or NBS reads have no deletions ($p_0 = 0$). In such cases, rate ratios could be adjusted using continuity correction, but this would produce arbitrary estimates.
     * ADs avoid this problem entirely because they are defined when $p_0 = 0$. However, they still require total BS and NBS reads to be non-zero, so the pipeline addresses this by enforcing a min. threshold of ≥ 20 BS and NBS reads.
 
@@ -94,7 +93,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
   1. Calculate ADs for null (PUS7KO) and observed data (Rescue, WT, or OE).
   2. Use ADs to rank UNUAR sites from the null distribution in ascending order.
   3. Convert ADs in observed data to empirical $p$-values by comparing them against ranks in the null. Each $p$-value measures the proportion of ADs in the null that are ranked higher than the observed AD.
-     * Empirical $p$-values are calculated with a "+1 adjustment" to control for Type I error and prevent $p$ = 0 from occurring **(CITATION)**:
+     * Empirical $p$-values are calculated with a "+1 adjustment" to control for Type I error and prevent $p$ = 0 from occurring (_North et al., 439_):
        
        $\Large p=\frac{r+1}{n+1}$
 
