@@ -33,7 +33,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
      * `--method arcsine` = Calculate arcsine difference test statistic for all UNUAR sites, then convert these test statistics to $p$-values after comparing them against the null distribution. Filter sites for $p \le 0.05$ after Benjamini-Hochberg correction. 
        ##### See "[Arcsine difference](http://github.com/ling-sn/b-psid/tree/main/III.%20Calculations/ii.%20clean_tsv#arcsine-difference)" section for more information.
        
-     * `--method fisher` = Use Fisher's Exact Test to reshape pooled BS and NBS counts into 2x2 tables, then calculate $p$-values and filter sites for $p \le 0.0001$ (Zhang et al., 522).
+     * `--method fisher` = Use Fisher's Exact Test to reshape pooled BS and NBS counts into 2x2 tables, then calculate $p$-values and filter sites for $p \le$ 0.0001 (_Zhang et al., 522_).
        ##### See "[Fisher's Exact Test](https://github.com/ling-sn/b-psid/tree/main/III.%20Calculations/ii.%20clean_tsv#fishers-exact-test)" section for more information.
      
      * `--method both` (_default_) = Use both methods outlined in `arcsine` and `fisher`.
@@ -42,10 +42,10 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
    * Genes corresponding to associated transcripts
    * MANE transcripts corresponding to each gene
    * Boolean values indicating whether each MANE transcript is in the current list of associated transcripts
-   ##### See "Database lookup" section for more information.
+   ##### See "[Database lookup](https://github.com/ling-sn/b-psid/tree/main/III.%20Calculations/ii.%20clean_tsv#database-lookup)" section for more information.
 
-4. Output final dataframe as TSV.
-   * Corresponding SLURM .out file will contain a summary of dataframe sizes before and after filtering.
+4. Output final dataframe as 📄 `.tsv`.
+   * Corresponding SLURM `.out` file will contain a summary of dataframe sizes before and after filtering.
 
 ### Instructions
 1. Excluding the 📁 `calculations` folder (which should already exist), upload the remaining starter files to your GLC directory.
@@ -136,12 +136,12 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
      * Sourced from NCBI's online FTP, [/refseq/MANE/MANE_human/current](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/). (_Access date: December 14, 2026_)
      * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/MANE.GRCh38.v1.5.summary.txt`, but can be manually redownloaded from this GitHub if missing.
       
-* In order to produce the final dataframe after site filtering, create the following columns:
-  1. `AllAssocGenes` = Use the GTF file to identify human genes associated with each UNUAR site's associated transcripts. 
-  2. `MANETranscripts` = Use the NCBI file to find MANE transcripts for each gene, and store them in a dictionary.
+* In order to produce the final dataframe after site filtering, the following columns are created:
+  1. `AllAssocGenes` = Uses the GTF file to identify human genes associated with each UNUAR site's associated transcripts. 
+  2. `MANETranscripts` = Uses the NCBI file to find MANE transcripts for each gene, and stores them in a dictionary.
      * If no MANE transcript is found, the value `None` will be input.
-  3. `SiteInMANE` = Determine if each MANE transcript is in the list of associated transcripts for the UNUAR site.
-     * Ignore version number of MANE transcript (_e.g._, NM_000321.3 will be treated like NM_000321).
+  3. `SiteInMANE` = Determines if each MANE transcript is in the list of associated transcripts for the UNUAR site.
+     * Ignores version number of MANE transcript (_e.g._, NM_000321.3 will be treated like NM_000321).
        
 ---
 
