@@ -63,7 +63,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
    ```
    **Output:** 📁 `merged` > 📁 `final_outputs` > 📁 `{method}`* > 📁 `Cyto` and 📁`Nuc`
    
-   ##### \* The name of `{method}` will either be `arcsine`, `fisher`, or `both`.
+   ##### \*The name of `{method}` will either be `arcsine`, `fisher`, or `both`.
 
 ### When do I use this script?
 * After obtaining the deletion rate calculations, run this in the same directory.
@@ -78,7 +78,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
     * $p_1$ = Proportion of deletions in BS reads* (BS deletion rate)
     * $p_0$ = Proportion of deletions in NBS reads* (NBS deletion rate)
     
-    ##### \* Reads are pooled across all replicates.
+    ##### \*Reads are pooled across all replicates.
 
   * Advantages of the AD test statistic:
     * It is suitable when analyzing rare events, which are sparse and often result in a dataset with many 0 counts (_Kuss, 1102_).
