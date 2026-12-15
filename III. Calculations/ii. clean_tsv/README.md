@@ -7,10 +7,10 @@
 <img src="https://github.com/user-attachments/assets/9d3f6eef-65df-42f3-9490-203167539b1d" width="400"/>
 
 ### Overview
-Filters UNUAR sites using either (i) arcsine differences from the null distribution or (ii) Fisher's Exact Test, with the goal of identifying PUS7 target sites with statistically significant modification.
+Filters UNUAR sites using either (i) arcsine differences from the null distribution or (ii) Fisher's Exact Test, with the goal of identifying PUS7 target sites with statistically significant bisulfite modification.
 
 1. Iterate through each subfolder group in 📁 `calculations` (7KO-Cyto, 7KO-Nuc, WT-Cyto, and WT-Nuc) and merge files.
-   * Within each group, merge data by replicate and BS/NBS (but not by Dox/NoDox) to obtain the following sample dataframes:
+   * Specifically, merge data within each group by replicate and BS/NBS (but not by Dox/NoDox) to obtain the following sample dataframes:
 
      | Cytoplasm (Cyto) | Nucleus (Nuc) | 
      | --- | --- |
@@ -19,7 +19,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
      | NoDox-WT-Cyto | NoDox-WT-Nuc |
      | Dox-WT-Cyto | Dox-WT-Nuc |
 
-   * As seen from above, the same model frameworks are used for both Cyto and Nuc:
+   * Overall, the same model frameworks are used for both Cyto and Nuc.
 
      | Filename | Shorthand | Meaning | 
      | --- | --- | --- | 
@@ -28,13 +28,20 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
      | NoDox-WT | WT | Wild-type samples. |
      | Dox-WT | OE | Wild-type samples with PUS7 overexpression; expect modification rates to be higher than all previous models. |
        
-2. Filter merged dataframes for significantly modified sites based on the statistical method chosen by the user. Both methods test for the same thing, namely, if the proportion of bisulfite (BS) deletions significantly differs from the proportion of non-bisulfite (NBS) deletions for a particular UNUAR site. In high-confidence modified sites, we expect this to be the case.
+2. Filter merged dataframes for significantly modified sites based on the statistical method chosen by the user. Both methods test for the same thing, namely, if the proportion of bisulfite (BS) deletions significantly differs from the proportion of non-bisulfite (NBS) deletions for a particular UNUAR site. In high-confidence modified sites, we'd expect this to be the case.
    * Options for user input in SBATCH:
-     * `--method arcsine` = Calculate arcsine difference in proportions test statistic for all UNUAR sites, then convert these test statistics to $p$-values when compared against the null distribution. Filter for sites $p \le 0.05$ after Benjamni-Hochberg correction.
+     * `--method arcsine` = Calculate arcsine difference test statistic for all UNUAR sites, then convert these test statistics to $p$-values when compared against the null distribution. Filter for sites $p \le 0.05$ after Benjamini-Hochberg correction.
        * See "Arcsine difference" section for more information.
      * `--method fisher` = Use Fisher's Exact Test to reshape pooled BS and NBS counts into 2x2 tables, then calculate $p$-values and filter sites for $p \le 0.0001$ (Zhang et al., 522).
        * See "Fisher's Exact Test" section for more information.
      * `--method both` (_default_) = Use both methods outlined in `arcsine` and `fisher`.
+
+3. For each significantly modified site, obtain the following information.
+   * Genes corresponding to associated transcripts
+   * MANE transcripts corresponding to each gene
+   * Boolean values indicating if each MANE transcript is in the current list of associated transcripts
+     
+   (See "Database lookup" section for more information.)
 
 ### Arcsine difference
 * The arcsine difference in proportions test statistic is defined as:
@@ -46,10 +53,10 @@ $$\text{arcsin}(\sqrt{p_1})-\text{arcsin}(\sqrt{p_0})$$\
 ### Instructions
 1. Excluding the 📁 `calculations` folder (which should already exist), upload the remaining starter files to your GLC directory.
    
-3. Edit the following lines in 📄 `run_clean_tsv.sbatch` to match your experiment:
+3. Edit the following lines in 📄 `run_clean_tsv.sbatch` to match your experiment, or keep as is:
    * `#SBATCH --mail-user=uniqname@umich.edu`
-   * `#SBATCH --time=30:00`
-   * `#SBATCH --mem=30000m`
+   * `#SBATCH --time=5:00`
+   * `#SBATCH --mem=5000m`
      
    Additionally, replace the highlighted part with `arcsine`, `fisher`, or keep as `both`:
 
@@ -60,32 +67,17 @@ $$\text{arcsin}(\sqrt{p_1})-\text{arcsin}(\sqrt{p_0})$$\
    conda activate B-PSID
    sbatch run_clean_tsv.sbatch
    ```
-   **Output:** 📁 `merged` > 📁 `final_outputs` > 📁 `Cyto` and 📁`Nuc`
+   **Output:** 📁 `merged` > 📁 `final_outputs` > 📁 `{method}`* > 📁 `Cyto` and 📁`Nuc`
+   
+   ##### \* The name of `{method}` will either be `arcsine`, `fisher`, or `both`.
 
 ### When do I use this script?
 * After obtaining the deletion rate calculations, run this in the same directory.
 
-### Explanation of merging
-**Example:** From 📁 `calculations`, start from the 📁 `7KO-Cyto` subfolder.
-
-<img src="https://github.com/user-attachments/assets/d5abe6a1-9b5e-4134-ba77-47c581f9006d" width="400"/>
-
-1. Merge replicates with a full join to obtain separate files for the $\color{darkseagreen}BS$ and $\color{lightcoral}NBS$ samples.
-   
-   <img src="https://github.com/user-attachments/assets/57eea18d-98c5-4bc8-ab32-c4a89fb27139" width="400"/>
-
-   * For each file (7KO-Cyto-BS & 7KO-Cyto-NBS), calculate StdDeletionRate and TotalAvgDeletionRate (weighted average) columns.
-     
-     $$\text{Weighted avg.} = \frac{\text{Sum of replicate deletions}}{\text{Sum of replicate total coverage}}$$
-2. Merge BS and NBS files with a full join to obtain one file per sample group (_e.g.,_7KO-Cyto).
-   * For each sample group, calculate and filter by WT $p$-values ($p \le 0.05$).
-3. Merge WT, 7KO, and 7LKO files with an inner join to obtain separate outputs `Cyto.tsv` and `Nuc.tsv`.
-   <img src="https://github.com/user-attachments/assets/0e191601-86e1-4cb0-beb5-946267bc97e1" width="400"/>
-
 ### Fisher's Exact Test
 <img src="https://github.com/user-attachments/assets/1daa2ebb-9dcd-46d3-88b8-2bb7bac28ecf" width="250"/>
 
-* We used Fisher's Exact Test to determine if modifications at each UNUAR site were significant $(p \le 10^{-4})$.
+* Fisher's Exact Test was used to determine if bisulfite modifications at each UNUAR site were significant $(p \le 10^{-4})$.
   * For each site, we used frequency counts in a 2x2 table (see above) to determine if there were significant differences between $\color{#699271} \verb|%| \textbf{ deletions in BS}$ vs. $\color{#B4584E}\verb|%|\textbf{ deletions in NBS}$. Specifically, was there a significantly higher proportion of deletions, and thus modifications, in the BS-treated sample?
   * The critical value was the amount of T bases in the BS sample.
     * As such, the test was in the "less-than" direction because we wanted to minimize T bases and implicitly maximize deletions in those samples.
