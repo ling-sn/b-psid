@@ -100,7 +100,8 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
        * $r =$ Amount of ADs in null distribution that are greater than or equal to AD in observed data
        * $n =$ Total ADs in null distribution
-  4. Apply Benjamini-Hochberg (BH) multiple-tesitng correction to these empirical $p$-values, and filter sites for $p \le 0.05$.
+  4. Apply Benjamini-Hochberg (BH) multiple-testing correction to these empirical $p$-values, and filter sites for $p \le 0.05$.
+
 
 ### Fisher's Exact Test
 <img src="https://github.com/user-attachments/assets/1daa2ebb-9dcd-46d3-88b8-2bb7bac28ecf" width="250"/>
