@@ -23,7 +23,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
      | Filename | Shorthand | Meaning | 
      | --- | --- | --- | 
-     | NoDox&#8209;7KO | PUS7KO | PUS7 knockout; null data where we do not expect BS treatment to have an effect on modification rates. |
+     | NoDox&#8209;7KO | PUS7KO | PUS7 knockout; empirical null distribution where we do not expect BS treatment to have an effect on modification rates. |
      | Dox-7KO | Rescue | Rescue from PUS7KO; expect modification rates to be similar to wild-type (WT) samples. |
      | NoDox-WT | WT | Wild-type samples. |
      | Dox-WT | OE | Wild-type samples with PUS7 overexpression; expect modification rates to be higher than all previous models. |
@@ -39,16 +39,9 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 3. For each significantly modified site, obtain the following information.
    * Genes corresponding to associated transcripts
    * MANE transcripts corresponding to each gene
-   * Boolean values indicating if each MANE transcript is in the current list of associated transcripts
+   * Boolean values indicating whether each MANE transcript is in the current list of associated transcripts
      
    (See "Database lookup" section for more information.)
-
-### Arcsine difference
-* The arcsine difference in proportions test statistic is defined as:
-
-$$\text{arcsin}(\sqrt{p_1})-\text{arcsin}(\sqrt{p_0})$$\
-   * $p_1$ = 
-   * $p_0$ =
 
 ### Instructions
 1. Excluding the 📁 `calculations` folder (which should already exist), upload the remaining starter files to your GLC directory.
@@ -73,6 +66,39 @@ $$\text{arcsin}(\sqrt{p_1})-\text{arcsin}(\sqrt{p_0})$$\
 
 ### When do I use this script?
 * After obtaining the deletion rate calculations, run this in the same directory.
+
+### Arcsine difference
+* The arcsine difference (AD) in proportions test statistic is defined as:
+  
+  $\large\arcsin\left(\sqrt{p_1}\right) - \arcsin\left(\sqrt{p_0}\right)$
+
+  * Variables:
+
+    * $p_1$ = Proportion of deletions in BS reads (BS deletion rate)
+    * $p_0$ = Proportion of deletions in NBS reads (NBS deletion rate)
+    
+    ##### \* Reads are pooled across all replicates.
+
+  * Advantages of the AD test statistic:
+    * It is suitable when analyzing rare events, which are sparse and often result in a dataset with many 0 counts **(CITATION)**.
+    * As a result, it is more robust than ratio measures, which are unstable when data is sparse or NBS reads have no deletions ($p_0 = 0$). In such cases, rate ratios could be adjusted using continuity correction, but this would produce arbitrary estimates.
+    * ADs avoid this problem entirely because they are defined when $p_0 = 0$. However, they still require total BS and NBS reads to be non-zero, so the pipeline addresses this by enforcing a min. threshold of ≥ 20 BS and NBS reads.
+
+  * Misc:
+    * It is difficult to directly interpret AD values. Regardless, a positive sign generally means the BS ratio is higher than the NBS ratio, and vice versa.
+    * Sites with AD values of `NA` are dropped, which could occur if the (i) denominator of either ratio is 0 or (ii) min. threshold of BS and NBS reads is not met.
+    
+* In order to use ADs to filter for high-confidence modified sites:
+  1. Calculate ADs for null (PUS7KO) and observed data (Rescue, WT, or OE).
+  2. Use ADs to rank UNUAR sites from the null distribution in ascending order.
+  3. Convert ADs in observed data to empirical $p$-values by comparing them against ranks in the null. Each $p$-value measures the proportion of ADs in the null that are ranked higher than the observed AD.
+     * Empirical $p$-values are calculated with a "+1 adjustment" to control for Type I error and prevent $p$ = 0 from occurring **(CITATION)**:
+       
+       $\Large p=\frac{r+1}{n+1}$
+
+       * $r =$ Amount of ADs in null distribution that are greater than or equal to AD in observed data
+       * $n =$ Total ADs in null distribution
+  4. Apply Benjamini-Hochberg (BH) multiple-tesitng correction to these empirical $p$-values, and filter for sites with $p \le 0.05$.
 
 ### Fisher's Exact Test
 <img src="https://github.com/user-attachments/assets/1daa2ebb-9dcd-46d3-88b8-2bb7bac28ecf" width="250"/>
