@@ -44,6 +44,9 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
    * Boolean values indicating whether each MANE transcript is in the current list of associated transcripts
    ##### See "Database lookup" section for more information.
 
+4. Output final dataframe as TSV.
+   * Corresponding SLURM .out file will contain a summary of dataframe sizes before and after filtering.
+
 ### Instructions
 1. Excluding the 📁 `calculations` folder (which should already exist), upload the remaining starter files to your GLC directory.
    
@@ -87,7 +90,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
   * Misc:
     * It is difficult to directly interpret AD values. Regardless, a positive sign generally means that the BS ratio is higher than the NBS ratio, and vice versa.
-    * Sites with AD values of `NA` are dropped, which could occur if the (i) denominator of either ratio is 0 or (ii) min. threshold of BS and NBS reads is not met.
+    * Sites with AD values of `None` are dropped, which could occur if the (i) denominator of either ratio is 0 or (ii) min. threshold of BS and NBS reads is not met.
     
 * In order to use ADs to filter for high-confidence modified sites:
   1. Calculate ADs for null (PUS7KO) and observed data (Rescue, WT, or OE).
@@ -118,6 +121,28 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
   5. Filter out sites in observed data that were significant in the null using an anti-left join.
      * If an anti-left join is used to merge dataframes (A, B), the only rows kept in A are rows that weren't in B.
 
+
+### Database lookup
+* Database sources:
+  1. Human (GRCh38) gene lookup by transcript ➜ `GCF_000001405.40_GRCh38.p14_transcripts.gtf`
+     * This was obtained by converting the original GTF file from **permanent directory** to a transcript-only file:
+       ```
+       grep -v '^#' GCF_000001405.40_GRCh38.p14_genomic.gtf | awk -F'\t' 'NF == 9 && $3 == "transcript"' | tr -d '#' > GCF_000001405.40_GRCh38.p14_transcripts.gtf
+       ```
+       * This command filters out lines that start with # and keeps transcript-only lines.
+       * The `pyranges` library is used to read in the GTF file as a Pandas dataframe.
+     * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/GCF_000001405.40_GRCh38.p14_transcripts.gtf`, but can be manually redownloaded from this GitHub if missing.
+  2. NCBI MANE transcript lookup by gene ➜ `MANE.GRCh38.v1.5.summary.txt.gz`
+     * Sourced from NCBI's online FTP, [/refseq/MANE/MANE_human/current](https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/). (_Access date: December 14, 2026_)
+     * This file is automatically accessed through its permanent directory in `/nfs/turbo/umms-RNAlabDATA/Software/B-PsiD_tools/MANE.GRCh38.v1.5.summary.txt`, but can be manually redownloaded from this GitHub if missing.
+      
+* In order to produce the final dataframe after site filtering, create the following columns:
+  1. `AllAssocGenes` = Use the GTF file to identify human genes associated with each UNUAR site's associated transcripts. 
+  2. `MANETranscripts` = Use the NCBI file to find MANE transcripts for each gene, and store them in a dictionary.
+     * If no MANE transcript is found, the value `None` will be input.
+  3. `SiteInMANE` = Determine if each MANE transcript is in the list of associated transcripts for the UNUAR site.
+     * Ignore version number of MANE transcript (_e.g._, NM_000321.3 will be treated like NM_000321).
+       
 ---
 
 ### Citations
