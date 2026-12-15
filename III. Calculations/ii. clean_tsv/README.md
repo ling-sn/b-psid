@@ -87,7 +87,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
     * ADs avoid this problem entirely because they are defined when $p_0 = 0$. However, they still require total BS and NBS reads to be non-zero, so the pipeline addresses this by enforcing a min. threshold of ≥ 20 BS and NBS reads.
 
   * Misc:
-    * It is difficult to directly interpret AD values. Regardless, a positive sign generally means the BS ratio is higher than the NBS ratio, and vice versa.
+    * It is difficult to directly interpret AD values. Regardless, a positive sign generally means that the BS ratio is higher than the NBS ratio, and vice versa.
     * Sites with AD values of `NA` are dropped, which could occur if the (i) denominator of either ratio is 0 or (ii) min. threshold of BS and NBS reads is not met.
     
 * In order to use ADs to filter for high-confidence modified sites:
