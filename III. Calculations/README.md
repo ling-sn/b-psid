@@ -11,7 +11,3 @@
   * 📁 `i. calculate_dr`
   * 📁 `ii. clean_tsv`
 
----
-### Citations
-* Zhang et al. BID-seq for transcriptome-wide quantitative sequencing of mRNA pseudouridine at base resolution. _Nature Protocols_ 19, 517–538 (2024). https://doi.org/10.1038/s41596-023-00917-5
-
