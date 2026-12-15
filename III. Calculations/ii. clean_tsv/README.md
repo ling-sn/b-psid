@@ -106,7 +106,7 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 ### Fisher's Exact Test
 <img src="https://github.com/user-attachments/assets/1daa2ebb-9dcd-46d3-88b8-2bb7bac28ecf" width="250"/>
 
-* Fisher's Exact Test was used to determine if bisulfite modifications at each UNUAR site were significant $(p \le 10^{-4})$.
+* Fisher's Exact Test was used to determine if bisulfite modifications at each UNUAR site were significant at $p \le 10^{-4}$ (_Zhang et al., 522_).
   * For each site, we used frequency counts in a 2x2 table (see above) to determine if there were significant differences between $\color{#699271} \verb|%| \textbf{ deletions in BS}$ vs. $\color{#B4584E}\verb|%|\textbf{ deletions in NBS}$. Specifically, was there a significantly higher proportion of deletions, and thus modifications, in the BS-treated sample?
   * The critical value was the amount of T bases in the BS sample.
     * As such, the test was in the "less-than" direction because we wanted to minimize T bases and implicitly maximize deletions in those samples.
@@ -118,4 +118,6 @@ Filters UNUAR sites using either (i) arcsine differences from the null distribut
 
 ### Citations
 * `clean_tsv.py` by Sonia Ling. If you have any questions, please reach out to [ling-sn](https://github.com/ling-sn).
-* Zhang et al. BID-seq for transcriptome-wide quantitative sequencing of mRNA pseudouridine at base resolution. _Nature Protocols_ 19, 517–538 (2024). https://doi.org/10.1038/s41596-023-00917-5
+* Kuss, O. (2015). Statistical methods for meta-analyses including information from studies without any events—add nothing to nothing and succeed nevertheless. _Statistics in Medicine_, _34_, 1097-1116. https://doi.org/10.1002/sim.6383
+* North, B., Curtis, D., & Sham, P. (2002). A note on the calculation of empirical P values from Monte Carlo procedures. _American Journal of Human Genetics_, _71_(2), 439-441. https://doi.org/10.1086/341527
+* Zhang, L., Ye, C., Ju, C., et al. (2023). BID-seq for transcriptome-wide quantitative sequencing of mRNA pseudouridine at base resolution. _Nature Protocols_, 19, 517-538. https://doi.org/10.1038/s41596-023-00917-5
